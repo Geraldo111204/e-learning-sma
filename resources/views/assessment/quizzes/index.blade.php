@@ -5,9 +5,12 @@
 @section('assessment_content')
     @include('assessment._alerts')
 
-    <div class="mb-4 flex items-center justify-between">
+    <div class="mb-4 flex items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold">Daftar Ujian</h1>
-        <a href="{{ route('teacher.quizzes.create') }}" class="rounded bg-blue-600 px-4 py-2 text-white">Buat Ujian</a>
+        <div class="flex gap-2">
+            <a href="{{ route('teacher.weights.index') }}" class="rounded border px-4 py-2">Bobot Nilai</a>
+            <a href="{{ route('teacher.quizzes.create') }}" class="rounded bg-blue-600 px-4 py-2 text-white">Buat Ujian</a>
+        </div>
     </div>
 
     @forelse ($quizzes as $quiz)
@@ -28,6 +31,7 @@
 
             <div class="mt-3 flex gap-2">
                 <a href="{{ route('teacher.quizzes.edit', $quiz) }}" class="rounded border px-3 py-1 text-sm">Kelola</a>
+                <a href="{{ route('teacher.quizzes.results', $quiz) }}" class="rounded border px-3 py-1 text-sm">Hasil</a>
                 <form method="POST" action="{{ route('teacher.quizzes.destroy', $quiz) }}"
                       onsubmit="return confirm('Hapus ujian ini beserta semua soalnya?')">
                     @csrf

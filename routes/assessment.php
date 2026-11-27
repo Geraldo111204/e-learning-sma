@@ -23,3 +23,5 @@ if (app()->isLocal() && file_exists(__DIR__ . '/local_dev.php')) {
     require __DIR__ . '/local_dev.php';
 }
 require __DIR__ . '/assessment_student.php';
+
+require __DIR__ . '/assessment_reports.php';
