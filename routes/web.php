@@ -17,3 +17,7 @@ Route::prefix('teacher')->name('teacher.')->group(function () {
     Route::put('/materials/{material}', [TeacherMaterialController::class, 'update'])->name('materials.update');
     Route::delete('/materials/{material}', [TeacherMaterialController::class, 'destroy'])->name('materials.destroy');
 });
+
+// Assessment (dari branch feature/assessment)
+require __DIR__ . '/assessment.php';
+require __DIR__ . '/assessment_student.php';
