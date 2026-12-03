@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AcademicYearController;
 use App\Http\Controllers\Admin\ClassroomController;
 use App\Http\Controllers\Admin\SubjectController;
+use App\Http\Controllers\Admin\TeachingAssignmentController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,4 +18,5 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('classes', ClassroomController::class)
             ->parameters(['classes' => 'classroom'])
             ->except('show');
+        Route::resource('teaching-assignments', TeachingAssignmentController::class)->except('show');
     });
