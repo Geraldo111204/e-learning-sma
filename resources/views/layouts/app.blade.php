@@ -20,8 +20,8 @@
             <div class="flex-1"></div>
             <span class="hidden sm:inline-block bg-[#ffb703] text-[#5a3d00] font-extrabold text-xs px-3 py-1 rounded-full capitalize">{{ auth()->user()->role }}</span>
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-full bg-[#eeecff] text-[#5b4fe0] font-extrabold grid place-items-center">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
-                <span class="hidden sm:block text-sm font-bold">{{ auth()->user()->name }}</span>
+                <a href="{{ route('profile.edit') }}" title="Profil" class="w-9 h-9 rounded-full bg-[#eeecff] text-[#5b4fe0] font-extrabold grid place-items-center">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</a>
+                <a href="{{ route('profile.edit') }}" class="hidden sm:block text-sm font-bold hover:text-[#5b4fe0]">{{ auth()->user()->name }}</a>
             </div>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
