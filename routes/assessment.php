@@ -4,7 +4,7 @@ use App\Http\Controllers\Teacher\QuestionController;
 use App\Http\Controllers\Teacher\QuizController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->prefix('teacher/quizzes')->name('teacher.quizzes.')->group(function () {
+Route::middleware(['auth', 'role:guru'])->prefix('teacher/quizzes')->name('teacher.quizzes.')->group(function () {
     Route::get('/', [QuizController::class, 'index'])->name('index');
     Route::get('/create', [QuizController::class, 'create'])->name('create');
     Route::post('/', [QuizController::class, 'store'])->name('store');

@@ -23,6 +23,8 @@ return [
         ['label' => 'Kelas Saya', 'route' => 'guru.classes.index', 'match' => 'guru.classes.*'],
         // --- Daniel (materi, tugas) ---
         // --- Riski (ujian, nilai) ---
+        ['label' => 'Ujian', 'route' => 'teacher.quizzes.index', 'match' => 'teacher.quizzes.*'],
+        ['label' => 'Bobot Nilai', 'route' => 'teacher.weights.index', 'match' => 'teacher.weights.*'],
     ],
 
     'siswa' => [
@@ -31,6 +33,7 @@ return [
         ['label' => 'Kelas Saya', 'route' => 'siswa.classes.index', 'match' => 'siswa.classes.*'],
         // --- Daniel (materi, tugas) ---
         // --- Riski (ujian, nilai) ---
+        ['label' => 'Ujian Saya', 'route' => 'student.quizzes.index', 'match' => 'student.quizzes.*'],
     ],
 
 ];
