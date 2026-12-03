@@ -24,3 +24,4 @@ Route::middleware(['auth', 'role:admin'])->get('/admin', fn () => view('dashboar
 Route::middleware(['auth', 'role:guru'])->get('/guru', fn () => view('dashboard', ['title' => 'Dashboard Guru']))->name('guru.dashboard');
 Route::middleware(['auth', 'role:siswa'])->get('/siswa', fn () => view('dashboard', ['title' => 'Dashboard Siswa']))->name('siswa.dashboard');
 require __DIR__.'/admin.php';
+require __DIR__.'/kelas.php';
