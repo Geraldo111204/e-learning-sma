@@ -43,6 +43,8 @@
                                 <td class="py-3 pr-4 text-[#6b7394]">{{ $classroom->teaching_assignments_count }} mapel</td>
                                 <td class="py-3">
                                     <div class="flex justify-end gap-2">
+                                        <a href="{{ route('admin.classes.students.index', $classroom) }}"
+                                           class="bg-[#dcf8ee] text-[#05694c] font-extrabold text-[13px] px-3.5 py-2 rounded-[10px]">Siswa</a>
                                         <a href="{{ route('admin.classes.edit', $classroom) }}"
                                            class="bg-[#eeecff] text-[#5b4fe0] font-extrabold text-[13px] px-3.5 py-2 rounded-[10px]">Edit</a>
                                         <form method="POST" action="{{ route('admin.classes.destroy', $classroom) }}"

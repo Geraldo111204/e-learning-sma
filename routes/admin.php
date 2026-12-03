@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AcademicYearController;
 use App\Http\Controllers\Admin\ClassroomController;
+use App\Http\Controllers\Admin\ClassStudentController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\TeachingAssignmentController;
 use App\Http\Controllers\Admin\UserController;
@@ -15,8 +16,13 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::resource('subjects', SubjectController::class)->except('show');
         Route::resource('academic-years', AcademicYearController::class)->except('show');
+
+        Route::get('classes/{classroom}/students', [ClassStudentController::class, 'index'])->name('classes.students.index');
+        Route::post('classes/{classroom}/students', [ClassStudentController::class, 'store'])->name('classes.students.store');
+        Route::delete('classes/{classroom}/students/{student}', [ClassStudentController::class, 'destroy'])->name('classes.students.destroy');
         Route::resource('classes', ClassroomController::class)
             ->parameters(['classes' => 'classroom'])
             ->except('show');
+
         Route::resource('teaching-assignments', TeachingAssignmentController::class)->except('show');
     });
