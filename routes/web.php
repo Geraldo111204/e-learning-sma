@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\TeacherMaterialController;
 use Illuminate\Support\Facades\Route;
@@ -22,9 +23,13 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware(['auth', 'role:admin'])->get('/admin', fn () => view('dashboard', ['title' => 'Dashboard Admin']))->name('admin.dashboard');
-Route::middleware(['auth', 'role:guru'])->get('/guru', fn () => view('dashboard', ['title' => 'Dashboard Guru']))->name('guru.dashboard');
-Route::middleware(['auth', 'role:siswa'])->get('/siswa', fn () => view('dashboard', ['title' => 'Dashboard Siswa']))->name('siswa.dashboard');
+Route::middleware(['auth', 'role:admin'])->get('/admin', [DashboardController::class, 'admin'])->name('admin.dashboard');
+Route::middleware(['auth', 'role:guru'])->get('/guru', [DashboardController::class, 'guru'])->name('guru.dashboard');
+Route::middleware(['auth', 'role:siswa'])->get('/siswa', [DashboardController::class, 'siswa'])->name('siswa.dashboard');
+
+require __DIR__.'/admin.php';
+require __DIR__.'/kelas.php';
+require __DIR__.'/profil.php';
 
 // Materi (Daniel)
 // Siswa
