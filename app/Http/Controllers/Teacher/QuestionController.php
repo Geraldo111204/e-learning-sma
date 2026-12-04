@@ -75,7 +75,9 @@ class QuestionController extends TeacherController
     {
         $this->authorizeQuestion($request, $quiz, $question);
 
-        // TODO minggu 3: tolak penghapusan soal kalau ujiannya sudah punya quiz_attempts.
+        if (\App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
+            return back()->withErrors(['question' => 'Soal tidak bisa dihapus karena ujian sudah dikerjakan siswa.']);
+        }
         $question->delete();
 
         return redirect()

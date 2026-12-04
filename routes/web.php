@@ -25,6 +25,16 @@ Route::middleware(['auth', 'role:admin'])->get('/admin', [DashboardController::c
 Route::middleware(['auth', 'role:guru'])->get('/guru', [DashboardController::class, 'guru'])->name('guru.dashboard');
 Route::middleware(['auth', 'role:siswa'])->get('/siswa', [DashboardController::class, 'siswa'])->name('siswa.dashboard');
 
+// Akademik dan akun (Aldo)
 require __DIR__.'/admin.php';
 require __DIR__.'/kelas.php';
 require __DIR__.'/profil.php';
+
+// Materi (Daniel) dan tugas
+require __DIR__.'/materi.php';
+require __DIR__.'/tugas.php';
+
+// Ujian dan penilaian (Riski)
+require __DIR__.'/assessment.php';
+require __DIR__.'/assessment_student.php';
+require __DIR__.'/assessment_reports.php';

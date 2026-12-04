@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
 class Material extends Model
@@ -11,6 +12,11 @@ class Material extends Model
         'teaching_assignment_id', 'title', 'description', 'meeting_number',
         'material_type', 'file_path', 'file_name', 'file_size', 'video_url',
     ];
+
+    public function teachingAssignment(): BelongsTo
+    {
+        return $this->belongsTo(TeachingAssignment::class);
+    }
 
     public function getIsVideoAttribute(): bool
     {

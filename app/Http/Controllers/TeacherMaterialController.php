@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Material;
-use App\Support\DummyAcademic;
+use App\Models\TeachingAssignment;
+use App\Support\CourseCard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -11,11 +12,43 @@ use Illuminate\Validation\Rule;
 class TeacherMaterialController extends Controller
 {
     private const MAX_KB = 10240; // 10 MB
-    private const MIMES  = 'pdf,doc,docx,ppt,pptx,xls,xlsx,zip,jpg,jpeg,png';
+    private const MIMES  = 'pdf,doc,docx,ppt,pptx,xls,xlsx,zip,jpg,jpeg,png,txt';
+
+    /** Penugasan mengajar milik guru yang login. */
+    private function mine(Request $request)
+    {
+        return TeachingAssignment::with(['subject', 'teacher', 'classroom'])
+            ->where('teacher_id', $request->user()->id)
+            ->get()
+            ->sortBy(fn ($ta) => $ta->classroom->name . ' ' . $ta->subject->name)
+            ->values();
+    }
+
+    private function authorizeMaterial(Request $request, Material $material): void
+    {
+        abort_unless(
+            TeachingAssignment::whereKey($material->teaching_assignment_id)
+                ->where('teacher_id', $request->user()->id)->exists(),
+            403
+        );
+    }
 
     public function index(Request $request)
     {
-        $courses = collect(DummyAcademic::teachingAssignments());
+        $mine = $this->mine($request);
+
+        if ($mine->isEmpty()) {
+            return redirect()->route('guru.dashboard')
+                ->with('error', 'Kamu belum punya penugasan mengajar. Hubungi admin.');
+        }
+
+        $courses = $mine->map(function ($ta, $i) {
+            $card = CourseCard::make($ta, $i);
+            $card['subject'] = $card['subject'] . ' (' . $card['class'] . ')';
+
+            return $card;
+        })->values();
+
         $currentId = (int) $request->query('subject', $courses->first()['id']);
         $current = $courses->firstWhere('id', $currentId) ?? $courses->first();
 
@@ -23,6 +56,7 @@ class TeacherMaterialController extends Controller
             ->orderBy('meeting_number')->orderBy('id')->get();
 
         $counts = Material::selectRaw('teaching_assignment_id, COUNT(*) as c')
+            ->whereIn('teaching_assignment_id', $courses->pluck('id'))
             ->groupBy('teaching_assignment_id')->pluck('c', 'teaching_assignment_id');
 
         $meetings = $materials->groupBy('meeting_number');
@@ -33,7 +67,7 @@ class TeacherMaterialController extends Controller
 
     public function store(Request $request)
     {
-        $courseIds = collect(DummyAcademic::teachingAssignments())->pluck('id')->all();
+        $courseIds = $this->mine($request)->pluck('id')->all();
         $isVideo = $request->input('material_type') === 'video';
 
         $rules = [
@@ -75,6 +109,8 @@ class TeacherMaterialController extends Controller
 
     public function update(Request $request, Material $material)
     {
+        $this->authorizeMaterial($request, $material);
+
         $rules = [
             'title'          => ['required', 'string', 'max:150'],
             'description'    => ['nullable', 'string', 'max:1000'],
@@ -109,8 +145,10 @@ class TeacherMaterialController extends Controller
             ->with('success', 'Material was updated.');
     }
 
-    public function destroy(Material $material)
+    public function destroy(Request $request, Material $material)
     {
+        $this->authorizeMaterial($request, $material);
+
         $subject = $material->teaching_assignment_id;
 
         if ($material->file_path) {
@@ -138,7 +176,7 @@ class TeacherMaterialController extends Controller
     {
         return [
             'file.required' => 'Please choose a file to upload.',
-            'file.mimes'    => 'File type not allowed. Use PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ZIP, JPG, or PNG.',
+            'file.mimes'    => 'File type not allowed. Use PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ZIP, JPG, PNG, or TXT.',
             'file.max'      => 'File is too large. Maximum size is 10 MB.',
             'file.uploaded' => 'Upload failed. The file may exceed the server upload limit (check php.ini).',
             'title.required' => 'Title is required.',

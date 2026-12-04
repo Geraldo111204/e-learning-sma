@@ -15,7 +15,17 @@
         <div class="logo"><div class="logo-mark">🎓</div> LearnHub</div>
         <span class="mode">👩‍🏫 TEACHER MODE</span>
         <div class="spacer"></div>
-        <a class="btn-back" href="{{ route('materials.index') }}">← Student View</a>
+        <nav style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center">
+            @foreach (config('menu.' . auth()->user()->role, []) as $navItem)
+                @if (Route::has($navItem['route']))
+                    <a href="{{ route($navItem['route']) }}" style="padding:8px 14px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap;{{ request()->routeIs($navItem['match'] ?? $navItem['route']) ? 'background:#5b4fe0;color:#fff' : 'background:#eeecff;color:#5b4fe0' }}">{{ $navItem['label'] }}</a>
+                @endif
+            @endforeach
+            <form method="POST" action="{{ route('logout') }}" style="margin:0">
+                @csrf
+                <button type="submit" style="padding:8px 14px;border-radius:12px;font-weight:800;font-size:14px;background:#ffe3e4;color:#e5383b;cursor:pointer;border:0">Keluar</button>
+            </form>
+        </nav>
     </div>
 </header>
 

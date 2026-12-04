@@ -17,11 +17,3 @@ Route::middleware(['auth', 'role:guru'])->prefix('teacher/quizzes')->name('teach
     Route::put('/{quiz}/questions/{question}', [QuestionController::class, 'update'])->name('questions.update');
     Route::delete('/{quiz}/questions/{question}', [QuestionController::class, 'destroy'])->name('questions.destroy');
 });
-
-// Hanya untuk pengembangan lokal (file ini sengaja tidak ikut Git).
-if (app()->isLocal() && file_exists(__DIR__ . '/local_dev.php')) {
-    require __DIR__ . '/local_dev.php';
-}
-require __DIR__ . '/assessment_student.php';
-
-require __DIR__ . '/assessment_reports.php';
