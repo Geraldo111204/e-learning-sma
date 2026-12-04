@@ -25,6 +25,7 @@ return [
         // --- Riski (ujian, nilai) ---
         ['label' => 'Ujian', 'route' => 'teacher.quizzes.index', 'match' => 'teacher.quizzes.*'],
         ['label' => 'Bobot Nilai', 'route' => 'teacher.weights.index', 'match' => 'teacher.weights.*'],
+        ['label' => 'Rekap Nilai', 'route' => 'teacher.recap.index', 'match' => 'teacher.recap.*'],
     ],
 
     'siswa' => [
@@ -34,6 +35,7 @@ return [
         // --- Daniel (materi, tugas) ---
         // --- Riski (ujian, nilai) ---
         ['label' => 'Ujian Saya', 'route' => 'student.quizzes.index', 'match' => 'student.quizzes.*'],
+        ['label' => 'Nilai Saya', 'route' => 'student.grades.index', 'match' => 'student.grades.*'],
     ],
 
 ];

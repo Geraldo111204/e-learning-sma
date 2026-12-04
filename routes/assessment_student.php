@@ -10,3 +10,7 @@ Route::middleware(['auth', 'role:siswa'])->prefix('student/quizzes')->name('stud
     Route::post('/{quiz}/submit', [ExamController::class, 'submit'])->name('submit');
     Route::get('/{quiz}/result', [ExamController::class, 'result'])->name('result');
 });
+
+Route::middleware(['auth', 'role:siswa'])->prefix('student')->name('student.')->group(function () {
+    Route::get('/grades', [\App\Http\Controllers\Student\GradeController::class, 'index'])->name('grades.index');
+});
