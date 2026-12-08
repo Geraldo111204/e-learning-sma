@@ -76,7 +76,7 @@ class QuestionController extends TeacherController
         $this->authorizeQuestion($request, $quiz, $question);
 
         if (\App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
-            return back()->withErrors(['question' => 'Soal tidak bisa dihapus karena ujian sudah dikerjakan siswa.']);
+            return back()->withErrors(['question' => 'Soal tidak bisa dihapus karena quiz sudah dikerjakan siswa.']);
         }
         $question->delete();
 
@@ -85,7 +85,7 @@ class QuestionController extends TeacherController
             ->with('status', 'Soal dihapus.');
     }
 
-    /** Ujian harus milik guru yang login, dan soal harus bagian dari ujian itu. */
+    /** Quiz harus milik guru yang login, dan soal harus bagian dari quiz itu. */
     private function authorizeQuestion(Request $request, Quiz $quiz, Question $question): void
     {
         $this->authorizeQuiz($request, $quiz);

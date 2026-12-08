@@ -1,0 +1,1 @@
+<textarea {{ $attributes->merge(['class' => 'w-full rounded-[12px] border border-[#e6e9f4] bg-white px-3 py-2.5 text-sm focus:border-[#5b4fe0] focus:outline-none']) }}>{{ $slot }}</textarea>

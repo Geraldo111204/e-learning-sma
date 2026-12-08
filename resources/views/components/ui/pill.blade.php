@@ -1,0 +1,1 @@
+<span {{ $attributes->merge(['class' => 'inline-block rounded-full bg-[#eeecff] px-3 py-1 text-[13px] font-extrabold text-[#5b4fe0]']) }}>{{ $slot }}</span>

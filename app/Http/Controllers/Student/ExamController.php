@@ -82,11 +82,11 @@ class ExamController extends StudentController
             $now = now();
 
             if ($now->lt($quiz->start_at) || $now->gt($quiz->end_at)) {
-                return back()->withErrors(['quiz' => 'Ujian ini sedang tidak dibuka.']);
+                return back()->withErrors(['quiz' => 'Quiz ini sedang tidak dibuka.']);
             }
 
             if (! $quiz->questions()->exists()) {
-                return back()->withErrors(['quiz' => 'Ujian ini belum memiliki soal.']);
+                return back()->withErrors(['quiz' => 'Quiz ini belum memiliki soal.']);
             }
 
             try {
@@ -112,7 +112,7 @@ class ExamController extends StudentController
 
         if (! $attempt) {
             return redirect()->route('student.quizzes.index')
-                ->withErrors(['quiz' => 'Mulai ujian dari daftar ujian terlebih dahulu.']);
+                ->withErrors(['quiz' => 'Mulai quiz dari daftar quiz terlebih dahulu.']);
         }
 
         if ($attempt->submitted_at) {
@@ -191,7 +191,7 @@ class ExamController extends StudentController
         ]);
     }
 
-    /** Batas akhir pengerjaan: yang lebih awal antara durasi dan waktu tutup ujian. */
+    /** Batas akhir pengerjaan: yang lebih awal antara durasi dan waktu tutup quiz. */
     private function deadline(QuizAttempt $attempt, Quiz $quiz): CarbonInterface
     {
         $byDuration = $attempt->started_at->copy()->addMinutes($quiz->duration_minutes);
@@ -227,7 +227,7 @@ class ExamController extends StudentController
             foreach ($answers as $questionId => $optionId) {
                 $option = $options->get((int) $optionId);
 
-                // Pilihan harus ada di ujian ini dan memang milik soal yang dijawab.
+                // Pilihan harus ada di quiz ini dan memang milik soal yang dijawab.
                 if (! $option || $option->question_id !== (int) $questionId) {
                     continue;
                 }

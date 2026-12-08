@@ -19,7 +19,7 @@ return [
         ['label' => 'Kelas Saya', 'route' => 'guru.classes.index', 'match' => 'guru.classes.*'],
         ['label' => 'Materi', 'route' => 'teacher.materials.index', 'match' => 'teacher.materials.*'],
         ['label' => 'Tugas', 'route' => 'teacher.assignments.index', 'match' => 'teacher.assignments.*'],
-        ['label' => 'Ujian', 'route' => 'teacher.quizzes.index', 'match' => 'teacher.quizzes.*'],
+        ['label' => 'Quiz', 'route' => 'teacher.quizzes.index', 'match' => 'teacher.quizzes.*'],
         ['label' => 'Bobot Nilai', 'route' => 'teacher.weights.index', 'match' => 'teacher.weights.*'],
         ['label' => 'Rekap Nilai', 'route' => 'teacher.recap.index', 'match' => 'teacher.recap.*'],
     ],
@@ -29,7 +29,7 @@ return [
         ['label' => 'Kelas Saya', 'route' => 'siswa.classes.index', 'match' => 'siswa.classes.*'],
         ['label' => 'Materi', 'route' => 'materials.index', 'match' => 'materials.*'],
         ['label' => 'Tugas', 'route' => 'student.assignments.index', 'match' => 'student.assignments.*'],
-        ['label' => 'Ujian Saya', 'route' => 'student.quizzes.index', 'match' => 'student.quizzes.*'],
+        ['label' => 'Quiz Saya', 'route' => 'student.quizzes.index', 'match' => 'student.quizzes.*'],
         ['label' => 'Nilai Saya', 'route' => 'student.grades.index', 'match' => 'student.grades.*'],
     ],
 

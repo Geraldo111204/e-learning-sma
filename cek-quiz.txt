@@ -1,0 +1,729 @@
+﻿
+===== resources/views/assessment/quizzes/_form.blade.php =====
+
+<form method="POST" action="{{ $action }}" class="space-y-4 rounded border bg-white p-4">
+    @csrf
+    @if ($method !== 'POST')
+        @method($method)
+    @endif
+
+    <div>
+        <label class="block text-sm font-medium">Mata pelajaran dan kelas</label>
+        <select name="teaching_assignment_id" class="mt-1 w-full rounded border p-2" required>
+            <option value="">- pilih -</option>
+            @foreach ($labels as $id => $label)
+                <option value="{{ $id }}" @selected(old('teaching_assignment_id', $quiz->teaching_assignment_id) == $id)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium">Judul ujian</label>
+        <input type="text" name="title" value="{{ old('title', $quiz->title) }}" class="mt-1 w-full rounded border p-2" required>
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium">Deskripsi (opsional)</label>
+        <textarea name="description" rows="3" class="mt-1 w-full rounded border p-2">{{ old('description', $quiz->description) }}</textarea>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+            <label class="block text-sm font-medium">Mulai</label>
+            <input type="datetime-local" name="start_at" value="{{ old('start_at', $quiz->start_at?->format('Y-m-d\TH:i')) }}" class="mt-1 w-full rounded border p-2" required>
+        </div>
+        <div>
+            <label class="block text-sm font-medium">Selesai</label>
+            <input type="datetime-local" name="end_at" value="{{ old('end_at', $quiz->end_at?->format('Y-m-d\TH:i')) }}" class="mt-1 w-full rounded border p-2" required>
+        </div>
+        <div>
+            <label class="block text-sm font-medium">Durasi (menit)</label>
+            <input type="number" name="duration_minutes" min="1" max="600" value="{{ old('duration_minutes', $quiz->duration_minutes) }}" class="mt-1 w-full rounded border p-2" required>
+        </div>
+    </div>
+
+    <div>
+        <input type="hidden" name="is_published" value="0">
+        <label class="inline-flex items-center gap-2">
+            <input type="checkbox" name="is_published" value="1" @checked(old('is_published', $quiz->is_published))>
+            <span class="text-sm">Publikasikan (siswa bisa melihat ujian ini)</span>
+        </label>
+    </div>
+
+    <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-white">{{ $submitLabel }}</button>
+</form>
+
+===== resources/views/assessment/quizzes/create.blade.php =====
+
+@extends('assessment.layout')
+
+@section('title', 'Buat Ujian')
+
+@section('assessment_content')
+    @include('assessment._alerts')
+
+    <a href="{{ route('teacher.quizzes.index') }}" class="text-sm text-blue-600">&larr; Kembali ke daftar ujian</a>
+    <h1 class="my-4 text-2xl font-semibold">Buat Ujian</h1>
+
+    @include('assessment.quizzes._form', [
+        'action' => route('teacher.quizzes.store'),
+        'method' => 'POST',
+        'submitLabel' => 'Simpan dan Lanjut ke Soal',
+    ])
+@endsection
+
+===== resources/views/assessment/quizzes/edit.blade.php =====
+
+@extends('assessment.layout')
+
+@section('title', 'Kelola Ujian')
+
+@section('assessment_content')
+    @include('assessment._alerts')
+
+    <a href="{{ route('teacher.quizzes.index') }}" class="text-sm text-blue-600">&larr; Kembali ke daftar ujian</a>
+    <h1 class="my-4 text-2xl font-semibold">Kelola Ujian</h1>
+
+    @include('assessment.quizzes._form', [
+        'action' => route('teacher.quizzes.update', $quiz),
+        'method' => 'PUT',
+        'submitLabel' => 'Simpan Perubahan',
+    ])
+
+    <h2 class="mb-3 mt-8 text-xl font-semibold">Soal ({{ $questions->count() }})</h2>
+
+    @forelse ($questions as $number => $question)
+        <div class="mb-3 rounded border bg-white p-4">
+            <p class="font-medium">{{ $number + 1 }}. {{ $question->question_text }}</p>
+            <ul class="mt-2 space-y-1 text-sm">
+                @foreach ($question->options as $i => $option)
+                    <li class="{{ $option->is_correct ? 'font-semibold text-green-700' : '' }}">
+                        {{ ['A', 'B', 'C', 'D', 'E'][$i] ?? '' }}. {{ $option->option_text }}{{ $option->is_correct ? ' (jawaban benar)' : '' }}
+                    </li>
+                @endforeach
+            </ul>
+            <div class="mt-3 flex gap-2">
+                <a href="{{ route('teacher.quizzes.questions.edit', [$quiz, $question]) }}" class="rounded border px-3 py-1 text-sm">Ubah</a>
+                <form method="POST" action="{{ route('teacher.quizzes.questions.destroy', [$quiz, $question]) }}"
+                      onsubmit="return confirm('Hapus soal ini?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded border border-red-300 px-3 py-1 text-sm text-red-700">Hapus</button>
+                </form>
+            </div>
+        </div>
+    @empty
+        <p class="mb-3 text-gray-600">Belum ada soal.</p>
+    @endforelse
+
+    <h2 class="mb-3 mt-8 text-xl font-semibold">Tambah Soal</h2>
+    @include('assessment.questions._form', [
+        'action' => route('teacher.quizzes.questions.store', $quiz),
+        'method' => 'POST',
+        'question' => null,
+        'submitLabel' => 'Tambah Soal',
+    ])
+@endsection
+
+===== resources/views/assessment/questions/_form.blade.php =====
+
+@php
+    $question = $question ?? null;
+    $texts = old('options', $question ? $question->options->pluck('option_text')->all() : ['', '', '', '']);
+    $correct = old('correct', $question ? $question->options->search(fn ($option) => $option->is_correct) : null);
+@endphp
+
+<form method="POST" action="{{ $action }}" class="space-y-4 rounded border bg-white p-4">
+    @csrf
+    @if ($method !== 'POST')
+        @method($method)
+    @endif
+
+    <div>
+        <label class="block text-sm font-medium">Teks soal</label>
+        <textarea name="question_text" rows="3" class="mt-1 w-full rounded border p-2" required>{{ old('question_text', $question?->question_text) }}</textarea>
+    </div>
+
+    <div class="space-y-2">
+        <p class="text-sm font-medium">Pilihan jawaban (pilih satu yang benar)</p>
+        @foreach (['A', 'B', 'C', 'D'] as $i => $letter)
+            <div class="flex items-center gap-2">
+                <input type="radio" name="correct" value="{{ $i }}" @checked((string) $correct === (string) $i) required>
+                <span class="w-5 font-medium">{{ $letter }}</span>
+                <input type="text" name="options[{{ $i }}]" value="{{ $texts[$i] ?? '' }}" class="w-full rounded border p-2" required>
+            </div>
+        @endforeach
+    </div>
+
+    <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-white">{{ $submitLabel }}</button>
+</form>
+
+===== resources/views/assessment/questions/edit.blade.php =====
+
+@extends('assessment.layout')
+
+@section('title', 'Ubah Soal')
+
+@section('assessment_content')
+    @include('assessment._alerts')
+
+    <a href="{{ route('teacher.quizzes.edit', $quiz) }}" class="text-sm text-blue-600">&larr; Kembali ke ujian</a>
+    <h1 class="my-4 text-2xl font-semibold">Ubah Soal</h1>
+
+    @include('assessment.questions._form', [
+        'action' => route('teacher.quizzes.questions.update', [$quiz, $question]),
+        'method' => 'PUT',
+        'submitLabel' => 'Simpan Soal',
+    ])
+@endsection
+
+===== app/Http/Controllers/Teacher/QuestionController.php =====
+
+<?php
+
+namespace App\Http\Controllers\Teacher;
+
+use App\Models\Question;
+use App\Models\Quiz;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class QuestionController extends TeacherController
+{
+    public function store(Request $request, Quiz $quiz): RedirectResponse
+    {
+        $this->authorizeQuiz($request, $quiz);
+        $data = $this->validatedData($request);
+
+        DB::transaction(function () use ($quiz, $data) {
+            $question = $quiz->questions()->create([
+                'question_text' => $data['question_text'],
+                'sort_order' => ((int) $quiz->questions()->max('sort_order')) + 1,
+            ]);
+
+            foreach ($data['options'] as $index => $text) {
+                $question->options()->create([
+                    'option_text' => $text,
+                    'is_correct' => $index === (int) $data['correct'],
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('teacher.quizzes.edit', $quiz)
+            ->with('status', 'Soal ditambahkan.');
+    }
+
+    public function edit(Request $request, Quiz $quiz, Question $question): View
+    {
+        $this->authorizeQuestion($request, $quiz, $question);
+
+        $question->load(['options' => fn ($query) => $query->orderBy('id')]);
+
+        return view('assessment.questions.edit', [
+            'quiz' => $quiz,
+            'question' => $question,
+        ]);
+    }
+
+    public function update(Request $request, Quiz $quiz, Question $question): RedirectResponse
+    {
+        $this->authorizeQuestion($request, $quiz, $question);
+        $data = $this->validatedData($request);
+
+        DB::transaction(function () use ($question, $data) {
+            $question->update(['question_text' => $data['question_text']]);
+
+            // Pilihan diperbarui di tempat (bukan dihapus lalu dibuat ulang), supaya
+            // jawaban siswa di minggu 3 yang merujuk ke pilihan ini tidak rusak.
+            $options = $question->options()->orderBy('id')->get()->values();
+            foreach ($options as $index => $option) {
+                $option->update([
+                    'option_text' => $data['options'][$index] ?? $option->option_text,
+                    'is_correct' => $index === (int) $data['correct'],
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('teacher.quizzes.edit', $quiz)
+            ->with('status', 'Soal diperbarui.');
+    }
+
+    public function destroy(Request $request, Quiz $quiz, Question $question): RedirectResponse
+    {
+        $this->authorizeQuestion($request, $quiz, $question);
+
+        if (\App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
+            return back()->withErrors(['question' => 'Soal tidak bisa dihapus karena quiz sudah dikerjakan siswa.']);
+        }
+        $question->delete();
+
+        return redirect()
+            ->route('teacher.quizzes.edit', $quiz)
+            ->with('status', 'Soal dihapus.');
+    }
+
+    /** Quiz harus milik guru yang login, dan soal harus bagian dari quiz itu. */
+    private function authorizeQuestion(Request $request, Quiz $quiz, Question $question): void
+    {
+        $this->authorizeQuiz($request, $quiz);
+        abort_unless($question->quiz_id === $quiz->id, 404);
+    }
+
+    private function validatedData(Request $request): array
+    {
+        return $request->validate([
+            'question_text' => ['required', 'string'],
+            'options' => ['required', 'array', 'size:4'],
+            'options.*' => ['required', 'string', 'max:255'],
+            'correct' => ['required', 'integer', 'in:0,1,2,3'],
+        ]);
+    }
+}
+
+===== app/Models/Question.php =====
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Question extends Model
+{
+    protected $table = 'questions';
+
+    protected $fillable = ['quiz_id', 'question_text', 'sort_order'];
+
+    public function quiz(): BelongsTo
+    {
+        return $this->belongsTo(Quiz::class);
+    }
+
+    public function options(): HasMany
+    {
+        return $this->hasMany(QuizOption::class);
+    }
+}
+
+===== app/Models/QuizAnswer.php =====
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class QuizAnswer extends Model
+{
+    protected $table = 'quiz_answers';
+
+    protected $fillable = ['quiz_attempt_id', 'question_id', 'quiz_option_id', 'is_correct'];
+
+    protected function casts(): array
+    {
+        return ['is_correct' => 'boolean'];
+    }
+
+    public function attempt(): BelongsTo
+    {
+        return $this->belongsTo(QuizAttempt::class, 'quiz_attempt_id');
+    }
+
+    public function question(): BelongsTo
+    {
+        return $this->belongsTo(Question::class);
+    }
+
+    public function option(): BelongsTo
+    {
+        return $this->belongsTo(QuizOption::class, 'quiz_option_id');
+    }
+}
+
+===== database/migrations/2026_12_02_000002_create_questions_table.php =====
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('questions', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('quiz_id')->constrained('quizzes')->cascadeOnDelete();
+            $table->text('question_text');
+            $table->unsignedSmallInteger('sort_order')->default(0);
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('questions');
+    }
+};
+
+===== database/migrations/2026_12_02_000005_create_quiz_answers_table.php =====
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('quiz_answers', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('quiz_attempt_id')->constrained('quiz_attempts')->cascadeOnDelete();
+            $table->foreignId('question_id')->constrained('questions')->restrictOnDelete();
+            $table->foreignId('quiz_option_id')->constrained('quiz_options')->restrictOnDelete();
+            $table->boolean('is_correct')->default(false);
+            $table->timestamps();
+
+            // Satu soal hanya dijawab satu kali dalam satu percobaan.
+            $table->unique(['quiz_attempt_id', 'question_id']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('quiz_answers');
+    }
+};
+
+===== app/Http/Controllers/Student/ExamController.php =====
+
+<?php
+
+namespace App\Http\Controllers\Student;
+
+use App\Models\Quiz;
+use App\Models\QuizAnswer;
+use App\Models\QuizAttempt;
+use App\Models\QuizOption;
+use Carbon\CarbonInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class ExamController extends StudentController
+{
+    /** Toleransi keterlambatan kirim jawaban (detik) setelah waktu habis. */
+    private const GRACE_SECONDS = 60;
+
+    public function index(Request $request): View
+    {
+        $user = $this->student($request);
+        $assignmentIds = $this->myAssignmentIds($user->id);
+
+        $quizzes = Quiz::query()
+            ->where('is_published', true)
+            ->whereIn('teaching_assignment_id', $assignmentIds)
+            ->orderBy('start_at')
+            ->get();
+
+        $attempts = QuizAttempt::where('student_id', $user->id)
+            ->whereIn('quiz_id', $quizzes->pluck('id'))
+            ->get()
+            ->keyBy('quiz_id');
+
+        // Percobaan yang waktunya sudah habis tapi belum dikirim ditutup otomatis.
+        foreach ($quizzes as $quiz) {
+            $attempt = $attempts->get($quiz->id);
+            if ($attempt && ! $attempt->submitted_at && $this->isExpired($attempt, $quiz)) {
+                $this->finalize($attempt, $quiz, []);
+                $attempt->refresh();
+            }
+        }
+
+        $labels = $this->assignmentLabels($assignmentIds);
+        $now = now();
+
+        $rows = $quizzes->map(function (Quiz $quiz) use ($attempts, $labels, $now) {
+            $attempt = $attempts->get($quiz->id);
+
+            if ($attempt && $attempt->submitted_at) {
+                $state = 'done';
+            } elseif ($attempt) {
+                $state = 'in_progress';
+            } elseif ($now->lt($quiz->start_at)) {
+                $state = 'upcoming';
+            } elseif ($now->gt($quiz->end_at)) {
+                $state = 'closed';
+            } else {
+                $state = 'open';
+            }
+
+            return [
+                'quiz' => $quiz,
+                'attempt' => $attempt,
+                'state' => $state,
+                'label' => $labels[$quiz->teaching_assignment_id] ?? '-',
+            ];
+        });
+
+        return view('assessment.student.index', ['rows' => $rows]);
+    }
+
+    public function start(Request $request, Quiz $quiz): RedirectResponse
+    {
+        $user = $this->authorizeQuiz($request, $quiz);
+
+        $attempt = QuizAttempt::where('quiz_id', $quiz->id)->where('student_id', $user->id)->first();
+
+        if (! $attempt) {
+            $now = now();
+
+            if ($now->lt($quiz->start_at) || $now->gt($quiz->end_at)) {
+                return back()->withErrors(['quiz' => 'Quiz ini sedang tidak dibuka.']);
+            }
+
+            if (! $quiz->questions()->exists()) {
+                return back()->withErrors(['quiz' => 'Quiz ini belum memiliki soal.']);
+            }
+
+            try {
+                $attempt = QuizAttempt::create([
+                    'quiz_id' => $quiz->id,
+                    'student_id' => $user->id,
+                    'started_at' => $now,
+                ]);
+            } catch (UniqueConstraintViolationException $e) {
+                // Klik ganda: percobaan sudah dibuat oleh permintaan pertama.
+                $attempt = QuizAttempt::where('quiz_id', $quiz->id)->where('student_id', $user->id)->firstOrFail();
+            }
+        }
+
+        return redirect()->route($attempt->submitted_at ? 'student.quizzes.result' : 'student.quizzes.take', $quiz);
+    }
+
+    public function take(Request $request, Quiz $quiz): View|RedirectResponse
+    {
+        $user = $this->authorizeQuiz($request, $quiz);
+
+        $attempt = QuizAttempt::where('quiz_id', $quiz->id)->where('student_id', $user->id)->first();
+
+        if (! $attempt) {
+            return redirect()->route('student.quizzes.index')
+                ->withErrors(['quiz' => 'Mulai quiz dari daftar quiz terlebih dahulu.']);
+        }
+
+        if ($attempt->submitted_at) {
+            return redirect()->route('student.quizzes.result', $quiz);
+        }
+
+        if ($this->isExpired($attempt, $quiz)) {
+            $this->finalize($attempt, $quiz, []);
+
+            return redirect()->route('student.quizzes.result', $quiz)
+                ->with('status', 'Waktu pengerjaan sudah habis.');
+        }
+
+        // Kunci jawaban (is_correct) sengaja tidak dikirim ke halaman siswa.
+        $questions = $quiz->questions()
+            ->orderBy('sort_order')
+            ->with(['options' => fn ($query) => $query->select('id', 'question_id', 'option_text')->orderBy('id')])
+            ->get();
+
+        $remaining = max(0, $this->deadline($attempt, $quiz)->timestamp - now()->timestamp);
+
+        return view('assessment.student.take', [
+            'quiz' => $quiz,
+            'questions' => $questions,
+            'remaining' => $remaining,
+        ]);
+    }
+
+    public function submit(Request $request, Quiz $quiz): RedirectResponse
+    {
+        $user = $this->authorizeQuiz($request, $quiz);
+
+        $attempt = QuizAttempt::where('quiz_id', $quiz->id)->where('student_id', $user->id)->first();
+        abort_unless($attempt, 404);
+
+        if ($attempt->submitted_at) {
+            return redirect()->route('student.quizzes.result', $quiz);
+        }
+
+        $validated = $request->validate([
+            'answers' => ['nullable', 'array'],
+            'answers.*' => ['integer'],
+        ]);
+
+        $late = $this->isExpired($attempt, $quiz);
+        $this->finalize($attempt, $quiz, $late ? [] : ($validated['answers'] ?? []));
+
+        return redirect()
+            ->route('student.quizzes.result', $quiz)
+            ->with('status', $late
+                ? 'Waktu pengerjaan sudah habis, jawaban tidak dihitung.'
+                : 'Jawaban terkirim.');
+    }
+
+    public function result(Request $request, Quiz $quiz): View|RedirectResponse
+    {
+        $user = $this->authorizeQuiz($request, $quiz);
+
+        $attempt = QuizAttempt::where('quiz_id', $quiz->id)->where('student_id', $user->id)->first();
+        abort_unless($attempt, 404);
+
+        if (! $attempt->submitted_at && $this->isExpired($attempt, $quiz)) {
+            $this->finalize($attempt, $quiz, []);
+            $attempt->refresh();
+        }
+
+        if (! $attempt->submitted_at) {
+            return redirect()->route('student.quizzes.take', $quiz);
+        }
+
+        return view('assessment.student.result', [
+            'quiz' => $quiz,
+            'attempt' => $attempt,
+            'total' => $quiz->questions()->count(),
+            'correct' => $attempt->answers()->where('is_correct', true)->count(),
+        ]);
+    }
+
+    /** Batas akhir pengerjaan: yang lebih awal antara durasi dan waktu tutup quiz. */
+    private function deadline(QuizAttempt $attempt, Quiz $quiz): CarbonInterface
+    {
+        $byDuration = $attempt->started_at->copy()->addMinutes($quiz->duration_minutes);
+
+        return $byDuration->lt($quiz->end_at) ? $byDuration : $quiz->end_at->copy();
+    }
+
+    private function isExpired(QuizAttempt $attempt, Quiz $quiz): bool
+    {
+        return now()->gt($this->deadline($attempt, $quiz)->addSeconds(self::GRACE_SECONDS));
+    }
+
+    /**
+     * Menyimpan jawaban dan menghitung nilai otomatis. Kebenaran jawaban selalu
+     * dibaca dari database, bukan dari kiriman siswa.
+     */
+    private function finalize(QuizAttempt $attempt, Quiz $quiz, array $answers): void
+    {
+        DB::transaction(function () use ($attempt, $quiz, $answers) {
+            $locked = QuizAttempt::whereKey($attempt->id)->lockForUpdate()->first();
+
+            if (! $locked || $locked->submitted_at) {
+                return;
+            }
+
+            $questionIds = $quiz->questions()->pluck('id');
+            $options = QuizOption::whereIn('question_id', $questionIds)
+                ->get(['id', 'question_id', 'is_correct'])
+                ->keyBy('id');
+
+            $correct = 0;
+
+            foreach ($answers as $questionId => $optionId) {
+                $option = $options->get((int) $optionId);
+
+                // Pilihan harus ada di quiz ini dan memang milik soal yang dijawab.
+                if (! $option || $option->question_id !== (int) $questionId) {
+                    continue;
+                }
+
+                QuizAnswer::create([
+                    'quiz_attempt_id' => $locked->id,
+                    'question_id' => $option->question_id,
+                    'quiz_option_id' => $option->id,
+                    'is_correct' => $option->is_correct,
+                ]);
+
+                if ($option->is_correct) {
+                    $correct++;
+                }
+            }
+
+            $total = $questionIds->count();
+
+            $locked->update([
+                'submitted_at' => now(),
+                'score' => $total > 0 ? round($correct / $total * 100, 2) : 0,
+            ]);
+        });
+    }
+}
+
+===== resources/views/assessment/student/take.blade.php =====
+
+@extends('assessment.layout')
+
+@section('title', 'Mengerjakan Ujian')
+
+@section('assessment_content')
+    @include('assessment._alerts')
+
+    <div class="sticky top-0 z-10 mb-4 flex items-center justify-between rounded border bg-white p-3">
+        <div>
+            <h1 class="text-lg font-semibold">{{ $quiz->title }}</h1>
+            <p class="text-sm text-gray-600">{{ $questions->count() }} soal</p>
+        </div>
+        <div class="text-right">
+            <p class="text-xs text-gray-500">Sisa waktu</p>
+            <p id="timer" class="text-xl font-semibold">--:--</p>
+        </div>
+    </div>
+
+    <form id="quiz-form" method="POST" action="{{ route('student.quizzes.submit', $quiz) }}"
+          onsubmit="return confirm('Kirim jawaban sekarang? Jawaban tidak bisa diubah setelah dikirim.')">
+        @csrf
+
+        @foreach ($questions as $number => $question)
+            <div class="mb-3 rounded border bg-white p-4">
+                <p class="font-medium">{{ $number + 1 }}. {{ $question->question_text }}</p>
+                <div class="mt-2 space-y-2">
+                    @foreach ($question->options as $i => $option)
+                        <label class="flex items-start gap-2">
+                            <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->id }}" class="mt-1">
+                            <span>{{ ['A', 'B', 'C', 'D', 'E'][$i] ?? '' }}. {{ $option->option_text }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
+
+        <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-white">Kirim Jawaban</button>
+    </form>
+
+    <script>
+        (function () {
+            var remaining = {{ (int) $remaining }};
+            var label = document.getElementById('timer');
+            var form = document.getElementById('quiz-form');
+
+            function tick() {
+                if (remaining <= 0) {
+                    label.textContent = '0:00';
+                    form.submit();
+                    return;
+                }
+                var minutes = Math.floor(remaining / 60);
+                var seconds = remaining % 60;
+                label.textContent = minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+                remaining--;
+                setTimeout(tick, 1000);
+            }
+
+            tick();
+        })();
+    </script>
+@endsection

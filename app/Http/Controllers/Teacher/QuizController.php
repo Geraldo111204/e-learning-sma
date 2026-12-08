@@ -42,7 +42,7 @@ class QuizController extends TeacherController
 
         return redirect()
             ->route('teacher.quizzes.edit', $quiz)
-            ->with('status', 'Ujian dibuat. Sekarang tambahkan soal.');
+            ->with('status', 'Quiz dibuat. Sekarang tambahkan soal.');
     }
 
     public function edit(Request $request, Quiz $quiz): View
@@ -69,14 +69,14 @@ class QuizController extends TeacherController
         if ($data['is_published'] && ! $quiz->questions()->exists()) {
             return back()
                 ->withInput()
-                ->withErrors(['is_published' => 'Tambahkan minimal satu soal sebelum ujian dipublikasikan.']);
+                ->withErrors(['is_published' => 'Tambahkan minimal satu soal sebelum quiz dipublikasikan.']);
         }
 
         $quiz->update($data);
 
         return redirect()
             ->route('teacher.quizzes.edit', $quiz)
-            ->with('status', 'Ujian diperbarui.');
+            ->with('status', 'Quiz diperbarui.');
     }
 
     public function destroy(Request $request, Quiz $quiz): RedirectResponse
@@ -84,13 +84,13 @@ class QuizController extends TeacherController
         $this->authorizeQuiz($request, $quiz);
 
         if (\App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
-            return back()->withErrors(['quiz' => 'Ujian ini sudah dikerjakan siswa, jadi tidak bisa dihapus.']);
+            return back()->withErrors(['quiz' => 'Quiz ini sudah dikerjakan siswa, jadi tidak bisa dihapus.']);
         }
         $quiz->delete();
 
         return redirect()
             ->route('teacher.quizzes.index')
-            ->with('status', 'Ujian dihapus.');
+            ->with('status', 'Quiz dihapus.');
     }
 
     private function validatedData(Request $request, array $ids): array
