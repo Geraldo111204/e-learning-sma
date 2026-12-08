@@ -22,3 +22,5 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+LARAVEL_PROJECT_STRUCTURE.txt
+/routes/local_dev.php
