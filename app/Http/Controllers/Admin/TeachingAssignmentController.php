@@ -19,7 +19,7 @@ class TeachingAssignmentController extends Controller
     {
         $classId = $request->query('class_id');
 
-        $assignments = TeachingAssignment::with(['classroom.academicYear', 'subject', 'teacher'])
+        $assignments = TeachingAssignment::effective()->with(['classroom.academicYear', 'subject', 'teacher'])
             ->when($classId, fn ($q) => $q->where('class_id', $classId))
             ->get()
             ->sortBy([
@@ -50,7 +50,12 @@ class TeachingAssignmentController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        TeachingAssignment::create($this->validated($request));
+        $data = $this->validated($request);
+
+        // Penugasan baru selalu masuk ke semester yang sedang berjalan di tahun ajaran kelasnya.
+        $data['semester'] = $this->semesterOf((int) $data['class_id']);
+
+        TeachingAssignment::create($data);
 
         return redirect()->route('admin.teaching-assignments.index')
             ->with('success', 'Penugasan guru berhasil ditambahkan.');
@@ -90,6 +95,12 @@ class TeachingAssignmentController extends Controller
             ->get();
     }
 
+    /** Semester yang sedang berjalan pada tahun ajaran milik kelas ini (bawaan 1). */
+    private function semesterOf(int $classId): int
+    {
+        return (int) (Classroom::with('academicYear')->find($classId)?->academicYear?->active_semester ?? 1);
+    }
+
     private function formData(TeachingAssignment $assignment): array
     {
         $teachers = User::where('role', 'guru')
@@ -113,6 +124,7 @@ class TeachingAssignmentController extends Controller
                 'required', 'exists:subjects,id',
                 Rule::unique('teaching_assignments', 'subject_id')
                     ->where('class_id', $request->input('class_id'))
+                    ->where('semester', $assignment?->semester ?? $this->semesterOf((int) $request->input('class_id')))
                     ->ignore($assignment?->id),
             ],
             'teacher_id' => ['required', Rule::exists('users', 'id')->where('role', 'guru')],

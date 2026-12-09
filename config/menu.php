@@ -9,6 +9,7 @@ return [
         ['label' => 'Dashboard', 'route' => 'admin.dashboard'],
         ['label' => 'Pengguna', 'route' => 'admin.users.index', 'match' => 'admin.users.*'],
         ['label' => 'Tahun Ajaran', 'route' => 'admin.academic-years.index', 'match' => 'admin.academic-years.*'],
+        ['label' => 'Semester', 'route' => 'admin.semester.show', 'match' => 'admin.semester.*'],
         ['label' => 'Kelas', 'route' => 'admin.classes.index', 'match' => 'admin.classes.*'],
         ['label' => 'Mata Pelajaran', 'route' => 'admin.subjects.index', 'match' => 'admin.subjects.*'],
         ['label' => 'Penugasan Guru', 'route' => 'admin.teaching-assignments.index', 'match' => 'admin.teaching-assignments.*'],

@@ -12,10 +12,10 @@ class ClassroomController extends Controller
     {
         $teacherId = $request->user()->id;
 
-        $classes = Classroom::whereHas('teachingAssignments', fn ($q) => $q->where('teacher_id', $teacherId))
+        $classes = Classroom::whereHas('teachingAssignments', fn ($q) => $q->where('teacher_id', $teacherId)->effective())
             ->with([
                 'academicYear',
-                'teachingAssignments' => fn ($q) => $q->where('teacher_id', $teacherId)->with('subject'),
+                'teachingAssignments' => fn ($q) => $q->where('teacher_id', $teacherId)->effective()->with('subject'),
             ])
             ->withCount('students')
             ->orderByDesc('academic_year_id')
@@ -32,6 +32,7 @@ class ClassroomController extends Controller
 
         $mine = $classroom->teachingAssignments()
             ->where('teacher_id', $teacherId)
+            ->effective()
             ->with('subject')
             ->get();
 

@@ -8,29 +8,39 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Dasar untuk semua controller guru di modul ujian.
+ * Dasar untuk semua controller guru di modul quiz.
  * Pengecekan role dan kepemilikan dikumpulkan di sini supaya mudah diganti
  * dengan middleware role milik Aldo nanti.
  */
 abstract class TeacherController extends Controller
 {
-    /** ID teaching_assignments milik guru yang sedang login (hanya guru yang boleh masuk). */
-    protected function teachingAssignmentIds(Request $request): array
+    /**
+     * ID teaching_assignments milik guru yang sedang login (hanya guru yang boleh masuk).
+     * Secara bawaan hanya periode berjalan (tahun ajaran aktif + semester aktif).
+     * Pakai $activeOnly = false untuk semua periode, misalnya mengecek kepemilikan.
+     */
+    protected function teachingAssignmentIds(Request $request, bool $activeOnly = true): array
     {
         $user = $request->user();
         abort_unless($user && $user->role === 'guru', 403);
 
-        return DB::table('teaching_assignments')
-            ->where('teacher_id', $user->id)
-            ->pluck('id')
-            ->all();
+        $query = DB::table('teaching_assignments as ta')->where('ta.teacher_id', $user->id);
+
+        if ($activeOnly) {
+            $query->join('classes as c', 'c.id', '=', 'ta.class_id')
+                ->join('academic_years as ay', 'ay.id', '=', 'c.academic_year_id')
+                ->where('ay.is_active', true)
+                ->whereColumn('ta.semester', 'ay.active_semester');
+        }
+
+        return $query->pluck('ta.id')->all();
     }
 
-    /** Hentikan dengan 403 kalau ujian ini bukan milik guru yang login. */
+    /** Hentikan dengan 403 kalau quiz ini bukan milik guru yang login (semua periode). */
     protected function authorizeQuiz(Request $request, Quiz $quiz): void
     {
         abort_unless(
-            in_array($quiz->teaching_assignment_id, $this->teachingAssignmentIds($request)),
+            in_array($quiz->teaching_assignment_id, $this->teachingAssignmentIds($request, false)),
             403
         );
     }

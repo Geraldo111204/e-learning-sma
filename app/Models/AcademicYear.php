@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AcademicYear extends Model
 {
-    protected $fillable = ['name', 'start_date', 'end_date', 'is_active'];
+    protected $fillable = ['name', 'start_date', 'end_date', 'is_active', 'active_semester'];
 
     protected function casts(): array
     {
@@ -15,6 +15,7 @@ class AcademicYear extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'is_active' => 'boolean',
+            'active_semester' => 'integer',
         ];
     }
 

@@ -33,7 +33,12 @@ class ClassroomController extends Controller
         );
 
         $classroom->load('academicYear');
-        $assignments = $classroom->teachingAssignments()->with(['subject', 'teacher'])->get()->sortBy('subject.name')->values();
+        $assignments = $classroom->teachingAssignments()
+            ->effective()
+            ->with(['subject', 'teacher'])
+            ->get()
+            ->sortBy('subject.name')
+            ->values();
         $classmates = $classroom->students()->orderBy('name')->get();
 
         return view('siswa.classes.show', compact('classroom', 'assignments', 'classmates', 'studentId'));

@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Dasar untuk controller siswa di modul ujian.
+ * Dasar untuk controller siswa di modul quiz.
  * Pengecekan role dan keanggotaan kelas dikumpulkan di sini supaya mudah
  * diganti dengan middleware role milik Aldo nanti.
  */
@@ -24,24 +24,35 @@ abstract class StudentController extends Controller
         return $user;
     }
 
-    /** ID teaching_assignments dari kelas-kelas tempat siswa ini terdaftar. */
-    protected function myAssignmentIds(int $studentId): array
+    /**
+     * ID teaching_assignments dari kelas tempat siswa ini terdaftar.
+     * Secara bawaan hanya periode berjalan (tahun ajaran aktif + semester aktif).
+     * Pakai $activeOnly = false untuk semua periode (riwayat dan pengecekan akses).
+     */
+    protected function myAssignmentIds(int $studentId, bool $activeOnly = true): array
     {
-        return DB::table('teaching_assignments as ta')
+        $query = DB::table('teaching_assignments as ta')
             ->join('class_members as cm', 'cm.class_id', '=', 'ta.class_id')
-            ->where('cm.student_id', $studentId)
-            ->pluck('ta.id')
-            ->all();
+            ->where('cm.student_id', $studentId);
+
+        if ($activeOnly) {
+            $query->join('classes as c', 'c.id', '=', 'ta.class_id')
+                ->join('academic_years as ay', 'ay.id', '=', 'c.academic_year_id')
+                ->where('ay.is_active', true)
+                ->whereColumn('ta.semester', 'ay.active_semester');
+        }
+
+        return $query->pluck('ta.id')->all();
     }
 
-    /** Ujian harus dipublikasikan dan berada di kelas siswa ini. */
+    /** Quiz harus dipublikasikan dan berada di kelas siswa ini (semua periode). */
     protected function authorizeQuiz(Request $request, Quiz $quiz): User
     {
         $user = $this->student($request);
 
         abort_unless($quiz->is_published, 404);
         abort_unless(
-            in_array($quiz->teaching_assignment_id, $this->myAssignmentIds($user->id)),
+            in_array($quiz->teaching_assignment_id, $this->myAssignmentIds($user->id, false)),
             403
         );
 

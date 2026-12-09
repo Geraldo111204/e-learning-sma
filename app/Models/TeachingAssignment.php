@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +10,21 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TeachingAssignment extends Model
 {
-    protected $fillable = ['teacher_id', 'class_id', 'subject_id'];
+    protected $fillable = ['teacher_id', 'class_id', 'subject_id', 'semester'];
+
+    /**
+     * Penugasan yang sedang berlaku: pada tahun ajaran aktif hanya semester yang
+     * sedang berjalan, pada tahun ajaran arsip semua semester.
+     */
+    public function scopeEffective(Builder $query): Builder
+    {
+        return $query->whereHas('classroom.academicYear', function ($year) {
+            $year->where(function ($w) {
+                $w->where('is_active', false)
+                    ->orWhereColumn('teaching_assignments.semester', 'academic_years.active_semester');
+            });
+        });
+    }
 
     public function teacher(): BelongsTo
     {
