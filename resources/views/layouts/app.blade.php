@@ -9,7 +9,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="min-h-screen bg-[#f6f7fb] text-[#1f2540] antialiased" style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased">
 
     <div id="sidebar-overlay" class="fixed inset-0 z-30 hidden bg-black/40 lg:hidden" onclick="toggleSidebar()"></div>
 
@@ -29,16 +29,13 @@
         </header>
 
         <main class="mx-auto max-w-[1180px] px-5 pb-16 pt-6 lg:px-8">
-            @if (session('success'))
-                <div class="mb-4 rounded-xl border border-[#b7ead8] bg-[#ecfbf5] px-4 py-3 text-sm font-semibold text-[#05694c]">{{ session('success') }}</div>
-            @endif
-            @if (session('error'))
-                <div class="mb-4 rounded-xl border border-[#ffc9cb] bg-[#fff0f0] px-4 py-3 text-sm font-semibold text-[#a4161a]">{{ session('error') }}</div>
-            @endif
+            @include('layouts.partials.flash')
 
             @yield('content')
         </main>
     </div>
+
+    @include('layouts.partials.confirm')
 
     <script>
         function toggleSidebar() {

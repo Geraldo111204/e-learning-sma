@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
+use App\Models\ExamScore;
 use App\Models\Subject;
 use App\Models\TeachingAssignment;
 use App\Models\User;
@@ -68,7 +69,16 @@ class TeachingAssignmentController extends Controller
 
     public function update(Request $request, TeachingAssignment $teachingAssignment): RedirectResponse
     {
-        $teachingAssignment->update($this->validated($request, $teachingAssignment));
+        $data = $this->validated($request, $teachingAssignment);
+
+        $moved = (int) $data['class_id'] !== (int) $teachingAssignment->class_id
+            || (int) $data['subject_id'] !== (int) $teachingAssignment->subject_id;
+
+        if ($moved && $this->hasContent($teachingAssignment)) {
+            return back()->withInput()->with('error', 'Penugasan ini sudah punya materi, tugas, quiz, atau nilai. Kelas dan mapel tidak bisa dipindah, hanya gurunya yang bisa diganti.');
+        }
+
+        $teachingAssignment->update($data);
 
         return redirect()->route('admin.teaching-assignments.index')
             ->with('success', 'Penugasan guru berhasil diperbarui.');
@@ -76,6 +86,10 @@ class TeachingAssignmentController extends Controller
 
     public function destroy(TeachingAssignment $teachingAssignment): RedirectResponse
     {
+        if ($this->hasContent($teachingAssignment)) {
+            return back()->with('error', 'Penugasan ini sudah dipakai data lain (materi, tugas, quiz, atau nilai), jadi tidak bisa dihapus.');
+        }
+
         try {
             $teachingAssignment->delete();
         } catch (QueryException $e) {
@@ -84,6 +98,14 @@ class TeachingAssignmentController extends Controller
 
         return redirect()->route('admin.teaching-assignments.index')
             ->with('success', 'Penugasan guru berhasil dihapus.');
+    }
+
+    private function hasContent(TeachingAssignment $assignment): bool
+    {
+        return $assignment->materials()->exists()
+            || $assignment->tasks()->exists()
+            || $assignment->quizzes()->exists()
+            || ExamScore::where('teaching_assignment_id', $assignment->id)->exists();
     }
 
     private function classes()

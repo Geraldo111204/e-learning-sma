@@ -1,46 +1,44 @@
-@extends('assessment.layout')
+@extends('layouts.app')
 
-@section('title', 'Ujian Saya')
+@section('title', 'Quiz Saya')
+@section('subtitle', 'Quiz hanya bisa dikerjakan satu kali.')
 
-@section('assessment_content')
-    @include('assessment._alerts')
-
-    <h1 class="mb-4 text-2xl font-semibold">Ujian Saya</h1>
-
-    @forelse ($rows as $row)
-        @php
-            $quiz = $row['quiz'];
-            $attempt = $row['attempt'];
-        @endphp
-
-        <div class="mb-3 rounded border bg-white p-4">
-            <h2 class="font-semibold">{{ $quiz->title }}</h2>
-            <p class="text-sm text-gray-600">{{ $row['label'] }}</p>
-            <p class="text-sm text-gray-600">
-                {{ $quiz->start_at->format('d M Y H:i') }} s/d {{ $quiz->end_at->format('d M Y H:i') }}
-                | {{ $quiz->duration_minutes }} menit
-            </p>
-
-            <div class="mt-3 flex items-center gap-3">
-                @if ($row['state'] === 'open')
-                    <form method="POST" action="{{ route('student.quizzes.start', $quiz) }}"
-                          onsubmit="return confirm('Mulai ujian sekarang? Ujian hanya bisa dikerjakan satu kali dan waktu langsung berjalan.')">
-                        @csrf
-                        <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-white">Mulai Ujian</button>
-                    </form>
-                @elseif ($row['state'] === 'in_progress')
-                    <a href="{{ route('student.quizzes.take', $quiz) }}" class="rounded bg-yellow-500 px-4 py-2 text-white">Lanjutkan Ujian</a>
-                @elseif ($row['state'] === 'done')
-                    <a href="{{ route('student.quizzes.result', $quiz) }}" class="rounded border px-4 py-2">Lihat Hasil</a>
-                    <span class="text-sm text-gray-700">Nilai: {{ number_format((float) $attempt->score, 2) }}</span>
-                @elseif ($row['state'] === 'upcoming')
-                    <span class="text-sm text-gray-600">Belum dibuka</span>
-                @else
-                    <span class="text-sm text-gray-600">Ditutup (tidak dikerjakan)</span>
-                @endif
+@section('content')
+    <div class="card">
+        @forelse ($rows as $row)
+            @php
+                $quiz = $row['quiz'];
+                $attempt = $row['attempt'];
+            @endphp
+            <div class="list-row">
+                <div>
+                    <div class="font-semibold">{{ $quiz->title }}</div>
+                    <div class="text-[13px] text-muted">{{ $row['label'] }} · {{ $quiz->duration_minutes }} menit</div>
+                    <div class="text-[13px] text-muted">{{ $quiz->start_at->format('d M Y H:i') }} s/d {{ $quiz->end_at->format('d M Y H:i') }}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    @if ($row['state'] === 'open')
+                        <form method="POST" action="{{ route('student.quizzes.start', $quiz) }}"
+                              data-confirm="Mulai sekarang? Waktu langsung berjalan dan quiz hanya bisa dikerjakan satu kali.">
+                            @csrf
+                            <button type="submit" class="btn btn-primary">Mulai Quiz</button>
+                        </form>
+                    @elseif ($row['state'] === 'in_progress')
+                        <a href="{{ route('student.quizzes.take', $quiz) }}" class="btn btn-primary">Lanjutkan</a>
+                    @elseif ($row['state'] === 'done')
+                        <span class="badge {{ $attempt->score === null ? 'badge-warning' : 'badge-success' }}">
+                            {{ $attempt->score === null ? 'Menunggu dinilai' : 'Nilai '.number_format((float) $attempt->score, 2) }}
+                        </span>
+                        <a href="{{ route('student.quizzes.result', $quiz) }}" class="btn btn-ghost btn-sm">Lihat hasil</a>
+                    @elseif ($row['state'] === 'upcoming')
+                        <span class="badge badge-muted">Belum dibuka</span>
+                    @else
+                        <span class="badge badge-danger">Ditutup, tidak dikerjakan</span>
+                    @endif
+                </div>
             </div>
-        </div>
-    @empty
-        <p class="text-gray-600">Belum ada ujian untuk kelasmu.</p>
-    @endforelse
+        @empty
+            <p class="empty">Belum ada quiz untuk kelasmu.</p>
+        @endforelse
+    </div>
 @endsection

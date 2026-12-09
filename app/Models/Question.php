@@ -10,7 +10,7 @@ class Question extends Model
 {
     protected $table = 'questions';
 
-    protected $fillable = ['quiz_id', 'question_text', 'sort_order'];
+    protected $fillable = ['quiz_id', 'question_text', 'type', 'sort_order'];
 
     public function quiz(): BelongsTo
     {

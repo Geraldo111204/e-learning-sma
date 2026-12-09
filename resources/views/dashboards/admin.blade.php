@@ -1,44 +1,75 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Admin')
+@section('title', 'Dashboard')
 
 @section('content')
-    <div class="rounded-[18px] p-8 text-white bg-gradient-to-r from-[#5b4fe0] to-[#8b7bff] shadow-[0_8px_24px_rgba(40,50,110,.08)]">
-        <h2 class="text-2xl font-extrabold">Hi, {{ explode(' ', auth()->user()->name)[0] }}! &#128075;</h2>
-        <p class="opacity-90">
-            @if ($activeYear)
-                Tahun ajaran aktif: {{ $activeYear->name }}.
-            @else
-                Belum ada tahun ajaran aktif. Atur di menu Tahun Ajaran.
-            @endif
-        </p>
-    </div>
+    @include('dashboards._hero', ['text' => $year
+        ? 'Tahun ajaran '.$year->name.', semester '.\App\Support\Period::label($year->active_semester).'.'
+        : 'Belum ada tahun ajaran aktif.'])
 
-    @php
-        $cards = [
-            ['Guru aktif', $teachers, 'admin.users.index', ['role' => 'guru']],
-            ['Siswa aktif', $students, 'admin.users.index', ['role' => 'siswa']],
-            ['Kelas', $classes, 'admin.classes.index', []],
-            ['Mata pelajaran', $subjects, 'admin.subjects.index', []],
-        ];
-    @endphp
-
-    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 mt-5">
-        @foreach ($cards as [$label, $value, $routeName, $params])
-            <a href="{{ route($routeName, $params) }}"
-               class="bg-white rounded-[18px] border border-[#e6e9f4] shadow-[0_8px_24px_rgba(40,50,110,.08)] p-6 block">
-                <div class="text-[13px] font-extrabold text-[#6b7394]">{{ $label }}</div>
-                <div class="text-4xl font-extrabold text-[#5b4fe0] mt-1">{{ $value }}</div>
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        @foreach ([
+            ['Siswa aktif', $students, route('admin.users.index', ['role' => 'siswa'])],
+            ['Guru aktif', $teachers, route('admin.users.index', ['role' => 'guru'])],
+            ['Kelas tahun ini', $classes->count(), route('admin.classes.index')],
+            ['Mata pelajaran', $subjects, route('admin.subjects.index')],
+        ] as [$label, $value, $url])
+            <a href="{{ $url }}" class="stat transition hover:border-brand">
+                <div class="stat-label">{{ $label }}</div>
+                <div class="stat-value">{{ $value }}</div>
             </a>
         @endforeach
     </div>
 
-    <div class="bg-white rounded-[18px] border border-[#e6e9f4] shadow-[0_8px_24px_rgba(40,50,110,.08)] p-6 mt-5">
-        <h3 class="font-extrabold mb-3">Pintasan</h3>
-        <div class="flex flex-wrap gap-2.5">
-            <a href="{{ route('admin.users.create') }}" class="bg-[#eeecff] text-[#5b4fe0] font-extrabold text-sm px-4 py-2.5 rounded-[12px]">+ Pengguna</a>
-            <a href="{{ route('admin.classes.create') }}" class="bg-[#eeecff] text-[#5b4fe0] font-extrabold text-sm px-4 py-2.5 rounded-[12px]">+ Kelas</a>
-            <a href="{{ route('admin.teaching-assignments.create') }}" class="bg-[#eeecff] text-[#5b4fe0] font-extrabold text-sm px-4 py-2.5 rounded-[12px]">+ Penugasan Guru</a>
+    @php $done = collect($steps)->where(1, true)->count(); @endphp
+
+    <div class="mt-5 grid gap-5 lg:grid-cols-5">
+        <div class="card self-start lg:col-span-2">
+            <div class="card-head">
+                <h3 class="card-title">Persiapan tahun ajaran</h3>
+                <span class="badge {{ $done === count($steps) ? 'badge-success' : 'badge-primary' }}">{{ $done }} / {{ count($steps) }}</span>
+            </div>
+            <ol class="space-y-1">
+                @foreach ($steps as $i => [$label, $ok, $url])
+                    <li>
+                        <a href="{{ $url }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-canvas">
+                            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold {{ $ok ? 'bg-[#e3f8ef] text-[#08704f]' : 'bg-brand-soft text-brand' }}">{{ $ok ? '✓' : $i + 1 }}</span>
+                            <span class="{{ $ok ? 'text-muted line-through' : 'font-semibold' }}">{{ $label }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ol>
+        </div>
+
+        <div class="card lg:col-span-3">
+            <div class="card-head">
+                <h3 class="card-title">Kondisi kelas</h3>
+                @if ($unplaced > 0)
+                    <span class="badge badge-warning">{{ $unplaced }} siswa belum punya kelas</span>
+                @endif
+            </div>
+            @if ($classes->isEmpty())
+                <p class="empty">Belum ada kelas di tahun ajaran aktif.</p>
+            @else
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Kelas</th><th>Siswa</th><th>Mapel berguru</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach ($classes as $class)
+                                <tr>
+                                    <td class="font-semibold">{{ $class->name }}</td>
+                                    <td>{!! $class->members_count ? e($class->members_count) : '<span class="badge badge-warning">Kosong</span>' !!}</td>
+                                    <td>{!! $class->teaching_assignments_count ? e($class->teaching_assignments_count) : '<span class="badge badge-warning">Belum ada</span>' !!}</td>
+                                    <td class="text-right whitespace-nowrap">
+                                        <a href="{{ route('admin.classes.students.index', $class) }}" class="btn btn-ghost btn-sm">Siswa</a>
+                                        <a href="{{ route('admin.teaching-assignments.index', ['class_id' => $class->id]) }}" class="btn btn-ghost btn-sm">Guru</a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
     </div>
 @endsection

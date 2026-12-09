@@ -1,30 +1,47 @@
 @php
     $question = $question ?? null;
-    $texts = old('options', $question ? $question->options->pluck('option_text')->all() : ['', '', '', '']);
+    $texts = old('options', $question && $question->type === 'pg' ? $question->options->pluck('option_text')->all() : ['', '', '', '']);
     $correct = old('correct', $question ? $question->options->search(fn ($option) => $option->is_correct) : null);
+    $type = old('type', $question->type ?? 'pg');
 @endphp
 
-<form method="POST" action="{{ $action }}" class="space-y-4 rounded border bg-white p-4">
+<form method="POST" action="{{ $action }}" class="card space-y-4 question-form">
     @csrf
     @if ($method !== 'POST')
         @method($method)
     @endif
 
+    @if (! $question)
+        <div>
+            <label class="label">Jenis soal</label>
+            <select name="type" class="input" onchange="toggleType(this)">
+                <option value="pg" @selected($type === 'pg')>Pilihan ganda (dinilai otomatis)</option>
+                <option value="essay" @selected($type === 'essay')>Essay (dinilai guru)</option>
+            </select>
+        </div>
+    @endif
+
     <div>
-        <label class="block text-sm font-medium">Teks soal</label>
-        <textarea name="question_text" rows="3" class="mt-1 w-full rounded border p-2" required>{{ old('question_text', $question?->question_text) }}</textarea>
+        <label class="label">Teks soal</label>
+        <textarea name="question_text" rows="3" class="input" required>{{ old('question_text', $question?->question_text) }}</textarea>
     </div>
 
-    <div class="space-y-2">
-        <p class="text-sm font-medium">Pilihan jawaban (pilih satu yang benar)</p>
+    <fieldset class="pg-fields space-y-2" @if ($type === 'essay') disabled hidden @endif>
+        <p class="label">Pilihan jawaban, tandai yang benar</p>
         @foreach (['A', 'B', 'C', 'D'] as $i => $letter)
-            <div class="flex items-center gap-2">
-                <input type="radio" name="correct" value="{{ $i }}" @checked((string) $correct === (string) $i) required>
-                <span class="w-5 font-medium">{{ $letter }}</span>
-                <input type="text" name="options[{{ $i }}]" value="{{ $texts[$i] ?? '' }}" class="w-full rounded border p-2" required>
+            <div class="flex items-center gap-3">
+                <input type="radio" name="correct" value="{{ $i }}" @checked((string) $correct === (string) $i) required class="h-4 w-4 accent-brand">
+                <span class="w-4 text-sm font-semibold">{{ $letter }}</span>
+                <input type="text" name="options[{{ $i }}]" value="{{ $texts[$i] ?? '' }}" class="input" required>
             </div>
         @endforeach
-    </div>
+    </fieldset>
 
-    <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-white">{{ $submitLabel }}</button>
+    <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
 </form>
+<script>
+    function toggleType(select) {
+        var fields = select.closest('form').querySelector('.pg-fields');
+        fields.disabled = fields.hidden = select.value === 'essay';
+    }
+</script>

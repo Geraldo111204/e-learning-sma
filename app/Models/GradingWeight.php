@@ -9,7 +9,7 @@ class GradingWeight extends Model
 {
     protected $table = 'grading_weights';
 
-    protected $fillable = ['teaching_assignment_id', 'assignment_weight', 'quiz_weight'];
+    protected $fillable = ['teaching_assignment_id', 'assignment_weight', 'quiz_weight', 'uts_weight', 'uas_weight'];
 
     // Model TeachingAssignment dibuat Aldo; relasi ini baru dipakai setelah modelnya ada.
     public function teachingAssignment(): BelongsTo

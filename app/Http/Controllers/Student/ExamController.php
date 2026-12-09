@@ -6,6 +6,7 @@ use App\Models\Quiz;
 use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
 use App\Models\QuizOption;
+use App\Support\QuizScore;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -155,10 +156,17 @@ class ExamController extends StudentController
         $validated = $request->validate([
             'answers' => ['nullable', 'array'],
             'answers.*' => ['integer'],
+            'essays' => ['nullable', 'array'],
+            'essays.*' => ['nullable', 'string', 'max:5000'],
         ]);
 
         $late = $this->isExpired($attempt, $quiz);
-        $this->finalize($attempt, $quiz, $late ? [] : ($validated['answers'] ?? []));
+        $this->finalize(
+            $attempt,
+            $quiz,
+            $late ? [] : ($validated['answers'] ?? []),
+            $late ? [] : ($validated['essays'] ?? []),
+        );
 
         return redirect()
             ->route('student.quizzes.result', $quiz)
@@ -187,6 +195,7 @@ class ExamController extends StudentController
             'quiz' => $quiz,
             'attempt' => $attempt,
             'total' => $quiz->questions()->count(),
+            'choiceTotal' => $quiz->questions()->where('type', 'pg')->count(),
             'correct' => $attempt->answers()->where('is_correct', true)->count(),
         ]);
     }
@@ -205,24 +214,22 @@ class ExamController extends StudentController
     }
 
     /**
-     * Menyimpan jawaban dan menghitung nilai otomatis. Kebenaran jawaban selalu
-     * dibaca dari database, bukan dari kiriman siswa.
+     * Menyimpan jawaban. Pilihan ganda dinilai otomatis (kebenaran selalu dibaca
+     * dari database); bila ada essay terisi, nilai menunggu guru.
      */
-    private function finalize(QuizAttempt $attempt, Quiz $quiz, array $answers): void
+    private function finalize(QuizAttempt $attempt, Quiz $quiz, array $answers, array $essays = []): void
     {
-        DB::transaction(function () use ($attempt, $quiz, $answers) {
+        DB::transaction(function () use ($attempt, $quiz, $answers, $essays) {
             $locked = QuizAttempt::whereKey($attempt->id)->lockForUpdate()->first();
 
             if (! $locked || $locked->submitted_at) {
                 return;
             }
 
-            $questionIds = $quiz->questions()->pluck('id');
-            $options = QuizOption::whereIn('question_id', $questionIds)
+            $questions = $quiz->questions()->get(['id', 'type']);
+            $options = QuizOption::whereIn('question_id', $questions->pluck('id'))
                 ->get(['id', 'question_id', 'is_correct'])
                 ->keyBy('id');
-
-            $correct = 0;
 
             foreach ($answers as $questionId => $optionId) {
                 $option = $options->get((int) $optionId);
@@ -238,18 +245,22 @@ class ExamController extends StudentController
                     'quiz_option_id' => $option->id,
                     'is_correct' => $option->is_correct,
                 ]);
+            }
 
-                if ($option->is_correct) {
-                    $correct++;
+            foreach ($questions->where('type', 'essay') as $question) {
+                $text = trim((string) ($essays[$question->id] ?? ''));
+
+                if ($text !== '') {
+                    QuizAnswer::create([
+                        'quiz_attempt_id' => $locked->id,
+                        'question_id' => $question->id,
+                        'essay_text' => $text,
+                    ]);
                 }
             }
 
-            $total = $questionIds->count();
-
-            $locked->update([
-                'submitted_at' => now(),
-                'score' => $total > 0 ? round($correct / $total * 100, 2) : 0,
-            ]);
+            $locked->update(['submitted_at' => now()]);
+            QuizScore::refresh($locked);
         });
     }
 }

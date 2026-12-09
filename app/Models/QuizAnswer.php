@@ -9,7 +9,7 @@ class QuizAnswer extends Model
 {
     protected $table = 'quiz_answers';
 
-    protected $fillable = ['quiz_attempt_id', 'question_id', 'quiz_option_id', 'is_correct'];
+    protected $fillable = ['quiz_attempt_id', 'question_id', 'quiz_option_id', 'is_correct', 'essay_text', 'essay_score'];
 
     protected function casts(): array
     {

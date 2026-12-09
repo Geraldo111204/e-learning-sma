@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Teacher;
 
-use App\Models\Assignment;
-use App\Models\GradingWeight;
-use App\Models\Quiz;
-use App\Support\GradeCalculator;
+use App\Models\ExamScore;
+use App\Support\Gradebook;
+use App\Support\Period;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -14,89 +14,55 @@ class RecapController extends TeacherController
 {
     public function index(Request $request): View
     {
-        $ids = $this->teachingAssignmentIds($request);
+        [$periods, $period, $ids, $running] = Period::choose(
+            $this->teachingAssignmentIds($request, false),
+            $request->query('period')
+        );
+
         $labels = $this->assignmentLabels($ids);
+        $selected = (int) $request->query('ta');
+        $selected = isset($labels[$selected]) ? $selected : array_key_first($labels);
 
-        $weights = GradingWeight::whereIn('teaching_assignment_id', $ids)
-            ->get()
-            ->keyBy('teaching_assignment_id');
+        return view('assessment.recap.index', [
+            'periods' => $periods,
+            'period' => $period,
+            'running' => $running,
+            'labels' => $labels,
+            'selected' => $selected,
+            'book' => $selected ? Gradebook::forAssignment($selected) : null,
+        ]);
+    }
 
-        $classIds = DB::table('teaching_assignments')->whereIn('id', $ids)->pluck('class_id', 'id');
+    /** Simpan nilai UTS dan UAS. Hanya untuk periode yang sedang berjalan. */
+    public function storeExams(Request $request, int $assignment): RedirectResponse
+    {
+        abort_unless(in_array($assignment, $this->teachingAssignmentIds($request)), 403);
 
-        $recaps = [];
+        $rule = ['nullable', 'numeric', 'between:0,100'];
+        $data = $request->validate(
+            ['uts' => ['array'], 'uas' => ['array'], 'uts.*' => $rule, 'uas.*' => $rule],
+            ['uts.*.between' => 'Nilai UTS harus 0 sampai 100.', 'uas.*.between' => 'Nilai UAS harus 0 sampai 100.']
+        );
 
-        foreach ($ids as $id) {
-            $weight = $weights->get($id);
-            $assignmentWeight = $weight
-                ? (int) $weight->assignment_weight
-                : GradeCalculator::DEFAULT_ASSIGNMENT_WEIGHT;
+        $studentIds = DB::table('class_members as cm')
+            ->join('teaching_assignments as ta', 'ta.class_id', '=', 'cm.class_id')
+            ->where('ta.id', $assignment)
+            ->pluck('cm.student_id');
 
-            $quizzes = Quiz::where('teaching_assignment_id', $id)
-                ->where('is_published', true)
-                ->orderBy('start_at')
-                ->get(['id', 'title']);
+        DB::transaction(function () use ($studentIds, $assignment, $data) {
+            foreach ($studentIds as $studentId) {
+                $uts = $data['uts'][$studentId] ?? null;
+                $uas = $data['uas'][$studentId] ?? null;
+                $key = ['teaching_assignment_id' => $assignment, 'student_id' => $studentId];
 
-            $tasks = Assignment::where('teaching_assignment_id', $id)
-                ->where('is_published', true)
-                ->get(['id']);
-
-            $students = DB::table('class_members as cm')
-                ->join('users as u', 'u.id', '=', 'cm.student_id')
-                ->where('cm.class_id', $classIds[$id] ?? 0)
-                ->orderBy('u.name')
-                ->get(['u.id', 'u.name']);
-
-            $quizMap = [];
-            DB::table('quiz_attempts')
-                ->whereIn('quiz_id', $quizzes->pluck('id'))
-                ->whereNotNull('submitted_at')
-                ->get(['quiz_id', 'student_id', 'score'])
-                ->each(function ($attempt) use (&$quizMap) {
-                    $quizMap[$attempt->student_id][$attempt->quiz_id] = (float) $attempt->score;
-                });
-
-            $taskMap = [];
-            DB::table('submissions')
-                ->whereIn('assignment_id', $tasks->pluck('id'))
-                ->whereNotNull('score')
-                ->get(['student_id', 'score'])
-                ->each(function ($submission) use (&$taskMap) {
-                    $taskMap[$submission->student_id][] = (float) $submission->score;
-                });
-
-            $rows = $students->map(function ($student) use ($quizzes, $quizMap, $taskMap, $assignmentWeight) {
-                $scores = [];
-                foreach ($quizzes as $quiz) {
-                    $scores[$quiz->id] = $quizMap[$student->id][$quiz->id] ?? null;
+                if ($uts === null && $uas === null) {
+                    ExamScore::where($key)->delete();
+                } else {
+                    ExamScore::updateOrCreate($key, ['uts' => $uts, 'uas' => $uas]);
                 }
+            }
+        });
 
-                $done = collect($scores)->filter(fn ($score) => $score !== null);
-                $quizAverage = $done->isEmpty() ? null : (float) $done->avg();
-
-                $mine = $taskMap[$student->id] ?? [];
-                $assignmentAverage = $mine === [] ? null : array_sum($mine) / count($mine);
-
-                return [
-                    'name' => $student->name,
-                    'scores' => $scores,
-                    'quiz_average' => $quizAverage,
-                    'assignment_average' => $assignmentAverage,
-                    'final' => GradeCalculator::finalScore($assignmentAverage, $quizAverage, $assignmentWeight),
-                ];
-            });
-
-            $recaps[] = [
-                'label' => $labels[$id] ?? '-',
-                'quizzes' => $quizzes,
-                'rows' => $rows,
-                'weight' => [
-                    'assignment' => $assignmentWeight,
-                    'quiz' => 100 - $assignmentWeight,
-                    'saved' => (bool) $weight,
-                ],
-            ];
-        }
-
-        return view('assessment.recap.index', ['recaps' => $recaps]);
+        return back()->with('status', 'Nilai UTS dan UAS disimpan.');
     }
 }

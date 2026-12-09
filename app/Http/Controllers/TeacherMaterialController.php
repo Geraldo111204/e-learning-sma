@@ -19,6 +19,7 @@ class TeacherMaterialController extends Controller
     {
         return TeachingAssignment::with(['subject', 'teacher', 'classroom'])
             ->where('teacher_id', $request->user()->id)
+            ->current()
             ->get()
             ->sortBy(fn ($ta) => $ta->classroom->name . ' ' . $ta->subject->name)
             ->values();
@@ -26,9 +27,10 @@ class TeacherMaterialController extends Controller
 
     private function authorizeMaterial(Request $request, Material $material): void
     {
+        // Materi semester lama adalah arsip, tidak bisa diubah lagi.
         abort_unless(
             TeachingAssignment::whereKey($material->teaching_assignment_id)
-                ->where('teacher_id', $request->user()->id)->exists(),
+                ->where('teacher_id', $request->user()->id)->current()->exists(),
             403
         );
     }
@@ -42,12 +44,7 @@ class TeacherMaterialController extends Controller
                 ->with('error', 'Kamu belum punya penugasan mengajar. Hubungi admin.');
         }
 
-        $courses = $mine->map(function ($ta, $i) {
-            $card = CourseCard::make($ta, $i);
-            $card['subject'] = $card['subject'] . ' (' . $card['class'] . ')';
-
-            return $card;
-        })->values();
+        $courses = $mine->map(fn ($ta, $i) => CourseCard::make($ta, $i))->values();
 
         $currentId = (int) $request->query('subject', $courses->first()['id']);
         $current = $courses->firstWhere('id', $currentId) ?? $courses->first();
@@ -104,7 +101,7 @@ class TeacherMaterialController extends Controller
 
         return redirect()
             ->route('teacher.materials.index', ['subject' => $data['teaching_assignment_id']])
-            ->with('success', 'Material "' . $data['title'] . '" was added successfully.');
+            ->with('success', 'Materi "' . $data['title'] . '" ditambahkan.');
     }
 
     public function update(Request $request, Material $material)
@@ -142,7 +139,7 @@ class TeacherMaterialController extends Controller
 
         return redirect()
             ->route('teacher.materials.index', ['subject' => $material->teaching_assignment_id])
-            ->with('success', 'Material was updated.');
+            ->with('success', 'Materi diperbarui.');
     }
 
     public function destroy(Request $request, Material $material)
@@ -158,7 +155,7 @@ class TeacherMaterialController extends Controller
 
         return redirect()
             ->route('teacher.materials.index', ['subject' => $subject])
-            ->with('success', 'Material was deleted.');
+            ->with('success', 'Materi dihapus.');
     }
 
     private function youtubeRule(): \Closure
@@ -167,7 +164,7 @@ class TeacherMaterialController extends Controller
             $ok = preg_match('~^https?://((www|m)\.)?(youtube\.com|youtu\.be)/~i', $value)
                 && preg_match('~(?:youtu\.be/|v=|embed/)([A-Za-z0-9_-]{11})~', $value);
             if (! $ok) {
-                $fail('Please enter a valid YouTube link (e.g. https://www.youtube.com/watch?v=XXXXXXXXXXX).');
+                $fail('Masukkan tautan YouTube yang benar, contoh https://www.youtube.com/watch?v=XXXXXXXXXXX');
             }
         };
     }
@@ -175,13 +172,13 @@ class TeacherMaterialController extends Controller
     private function messages(): array
     {
         return [
-            'file.required' => 'Please choose a file to upload.',
-            'file.mimes'    => 'File type not allowed. Use PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ZIP, JPG, PNG, or TXT.',
-            'file.max'      => 'File is too large. Maximum size is 10 MB.',
-            'file.uploaded' => 'Upload failed. The file may exceed the server upload limit (check php.ini).',
-            'title.required' => 'Title is required.',
-            'video_url.required' => 'Please paste a YouTube link.',
-            'video_url.url' => 'The video link must be a valid URL.',
+            'file.required' => 'Pilih berkas yang akan diunggah.',
+            'file.mimes'    => 'Jenis berkas tidak didukung. Gunakan PDF, DOC, PPT, XLS, ZIP, JPG, PNG, atau TXT.',
+            'file.max'      => 'Ukuran berkas maksimal 10 MB.',
+            'file.uploaded' => 'Unggahan gagal. Berkas mungkin melebihi batas server (cek php.ini).',
+            'title.required' => 'Judul wajib diisi.',
+            'video_url.required' => 'Tempel tautan YouTube.',
+            'video_url.url' => 'Tautan video harus berupa URL yang benar.',
         ];
     }
 }

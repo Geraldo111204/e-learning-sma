@@ -15,9 +15,7 @@ class GradingWeightController extends TeacherController
 
         return view('assessment.weights.index', [
             'labels' => $this->assignmentLabels($ids),
-            'weights' => GradingWeight::whereIn('teaching_assignment_id', $ids)
-                ->get()
-                ->keyBy('teaching_assignment_id'),
+            'weights' => GradingWeight::whereIn('teaching_assignment_id', $ids)->get()->keyBy('teaching_assignment_id'),
         ]);
     }
 
@@ -25,18 +23,19 @@ class GradingWeightController extends TeacherController
     {
         abort_unless(in_array($assignment, $this->teachingAssignmentIds($request)), 403);
 
+        $rule = ['required', 'integer', 'between:0,100'];
         $data = $request->validate([
-            'assignment_weight' => ['required', 'integer', 'between:0,100'],
+            'assignment_weight' => $rule,
+            'quiz_weight' => $rule,
+            'uts_weight' => $rule,
+            'uas_weight' => $rule,
         ]);
 
-        // Bobot ujian dihitung dari sisanya, jadi totalnya selalu tepat 100.
-        GradingWeight::updateOrCreate(
-            ['teaching_assignment_id' => $assignment],
-            [
-                'assignment_weight' => $data['assignment_weight'],
-                'quiz_weight' => 100 - (int) $data['assignment_weight'],
-            ]
-        );
+        if (array_sum($data) !== 100 && array_sum(array_map('intval', $data)) !== 100) {
+            return back()->withInput()->withErrors(['weight' => 'Total bobot harus tepat 100%.']);
+        }
+
+        GradingWeight::updateOrCreate(['teaching_assignment_id' => $assignment], $data);
 
         return back()->with('status', 'Bobot nilai disimpan.');
     }

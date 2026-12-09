@@ -48,6 +48,7 @@ class AssignmentController extends TeacherController
             'assignment' => new Assignment([
                 'deadline_at' => now()->addWeek()->setTime(23, 59),
                 'is_published' => true,
+                'teaching_assignment_id' => (int) $request->query('ta'),
             ]),
             'labels' => $this->assignmentLabels($ids),
         ]);

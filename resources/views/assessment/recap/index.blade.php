@@ -1,60 +1,69 @@
-@extends('assessment.layout')
+@extends('layouts.app')
 
 @section('title', 'Rekap Nilai')
+@section('subtitle', 'Isi UTS dan UAS di sini. Nilai tugas dan quiz masuk otomatis.')
 
-@section('assessment_content')
-    @include('assessment._alerts')
+@section('content')
+    @php $fmt = fn ($value) => $value === null ? '-' : number_format((float) $value, 2); @endphp
 
-    @php $fmt = fn ($value) => $value === null ? '-' : number_format($value, 2); @endphp
+    @include('assessment.partials.period')
 
-    <p class="mb-4 text-sm text-gray-600">
-        Nilai akhir = (rata-rata tugas x bobot tugas) + (rata-rata ujian x bobot ujian).
-        Tugas dihitung dari yang sudah dinilai, ujian dari yang sudah dikerjakan.
-        Bila salah satu komponen belum ada, nilai akhir memakai komponen yang tersedia.
-    </p>
+    @if (! $selected)
+        <div class="card"><p class="empty">Kamu belum punya penugasan mengajar.</p></div>
+    @else
+        <div class="mb-4 flex gap-1 overflow-x-auto">
+            @foreach ($labels as $id => $label)
+                <a href="{{ route('teacher.recap.index', ['period' => $period, 'ta' => $id]) }}" class="tab {{ $id === $selected ? 'tab-active' : '' }}">{{ $label }}</a>
+            @endforeach
+        </div>
 
-    @forelse ($recaps as $recap)
-        <div class="mb-6 rounded border bg-white p-4">
-            <h2 class="font-semibold">{{ $recap['label'] }}</h2>
-            <p class="mb-3 text-sm text-gray-600">
-                Bobot: tugas {{ $recap['weight']['assignment'] }}% | ujian {{ $recap['weight']['quiz'] }}%
-                @unless ($recap['weight']['saved'])
-                    (belum disimpan, usulan awal)
-                @endunless
-            </p>
+        <form method="POST" action="{{ route('teacher.recap.exams', $selected) }}" class="card">
+            @csrf
+            @method('PUT')
+            <div class="card-head">
+                <p class="text-sm text-muted">
+                    Bobot:
+                    @foreach (\App\Support\GradeCalculator::LABELS as $key => $name)
+                        {{ $name }} {{ $book['weights'][$key] }}%{{ $loop->last ? '' : ' · ' }}
+                    @endforeach
+                </p>
+                @if ($running)
+                    <a href="{{ route('teacher.weights.index') }}" class="btn btn-ghost btn-sm">Ubah bobot</a>
+                @endif
+            </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-gray-100">
-                        <tr>
-                            <th class="p-2">Nama siswa</th>
-                            @foreach ($recap['quizzes'] as $quiz)
-                                <th class="p-2 text-right">{{ $quiz->title }}</th>
-                            @endforeach
-                            <th class="p-2 text-right">Rata-rata ujian</th>
-                            <th class="p-2 text-right">Rata-rata tugas</th>
-                            <th class="p-2 text-right">Nilai akhir</th>
-                        </tr>
-                    </thead>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Nama siswa</th><th class="text-right">Tugas</th><th class="text-right">Quiz</th><th>UTS</th><th>UAS</th><th class="text-right">Nilai akhir</th></tr></thead>
                     <tbody>
-                        @forelse ($recap['rows'] as $row)
-                            <tr class="border-t">
-                                <td class="p-2">{{ $row['name'] }}</td>
-                                @foreach ($recap['quizzes'] as $quiz)
-                                    <td class="p-2 text-right">{{ $fmt($row['scores'][$quiz->id] ?? null) }}</td>
+                        @forelse ($book['rows'] as $row)
+                            <tr>
+                                <td class="font-semibold">{{ $row['name'] }}</td>
+                                <td class="text-right">{{ $fmt($row['scores']['assignment']) }}</td>
+                                <td class="text-right">{{ $fmt($row['scores']['quiz']) }}</td>
+                                @foreach (['uts', 'uas'] as $exam)
+                                    <td>
+                                        @if ($running)
+                                            <input type="number" name="{{ $exam }}[{{ $row['id'] }}]" min="0" max="100" step="0.01"
+                                                   value="{{ old($exam.'.'.$row['id'], $row['scores'][$exam]) }}" class="input !w-24 !py-1.5"
+                                                   aria-label="{{ strtoupper($exam) }} {{ $row['name'] }}">
+                                        @else
+                                            {{ $fmt($row['scores'][$exam]) }}
+                                        @endif
+                                    </td>
                                 @endforeach
-                                <td class="p-2 text-right font-semibold">{{ $fmt($row['quiz_average']) }}</td>
-                                <td class="p-2 text-right font-semibold">{{ $fmt($row['assignment_average']) }}</td>
-                                <td class="p-2 text-right font-semibold">{{ $fmt($row['final']) }}</td>
+                                <td class="text-right font-bold">{{ $fmt($row['final']) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="{{ $recap['quizzes']->count() + 4 }}" class="p-2 text-gray-600">Belum ada siswa di kelas ini.</td></tr>
+                            <tr><td colspan="6" class="text-muted">Belum ada siswa di kelas ini.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
-    @empty
-        <p class="text-gray-600">Kamu belum ditugaskan mengajar di kelas mana pun.</p>
-    @endforelse
+
+            @if ($running && $book['rows']->isNotEmpty())
+                <button type="submit" class="btn btn-primary mt-4">Simpan UTS dan UAS</button>
+            @endif
+        </form>
+    @endif
 @endsection

@@ -53,7 +53,14 @@ class ClassroomController extends Controller
 
     public function update(Request $request, Classroom $classroom): RedirectResponse
     {
-        $classroom->update($this->validated($request, $classroom));
+        $data = $this->validated($request, $classroom);
+
+        if ((int) $data['academic_year_id'] !== (int) $classroom->academic_year_id
+            && ($classroom->members()->exists() || $classroom->teachingAssignments()->exists())) {
+            return back()->withInput()->with('error', 'Kelas yang sudah punya siswa atau penugasan tidak bisa dipindah tahun ajaran. Gunakan Kenaikan Kelas.');
+        }
+
+        $classroom->update($data);
 
         return redirect()->route('admin.classes.index')
             ->with('success', 'Kelas berhasil diperbarui.');

@@ -3,9 +3,9 @@
 @section('title', $assignment->exists ? 'Edit Penugasan Guru' : 'Tambah Penugasan Guru')
 
 @section('content')
-    <div class="max-w-lg bg-white rounded-[18px] border border-[#e6e9f4] shadow-[0_8px_24px_rgba(40,50,110,.08)] p-6">
+    <div class="card max-w-lg">
         @if ($classes->isEmpty() || $subjects->isEmpty() || $teachers->isEmpty())
-            <p class="font-bold text-[#6b7394]">
+            <p class="font-bold text-muted">
                 Penugasan butuh minimal satu kelas, satu mata pelajaran, dan satu guru aktif.
                 Lengkapi dulu di menu Kelas, Mata Pelajaran, dan Pengguna.
             </p>
@@ -19,9 +19,9 @@
                 @endif
 
                 <div>
-                    <label for="class_id" class="block text-[13.5px] font-extrabold mb-1">Kelas</label>
+                    <label for="class_id" class="label">Kelas</label>
                     <select id="class_id" name="class_id" required
-                            class="w-full rounded-xl border-2 border-[#e6e9f4] px-3.5 py-2.5 outline-none focus:border-[#5b4fe0] bg-white">
+                            class="input">
                         <option value="">Pilih kelas</option>
                         @foreach ($classes as $classroom)
                             <option value="{{ $classroom->id }}" @selected(old('class_id', $assignment->class_id) == $classroom->id)>
@@ -30,14 +30,14 @@
                         @endforeach
                     </select>
                     @error('class_id')
-                        <p class="text-sm text-[#e5383b] font-semibold mt-1">{{ $message }}</p>
+                        <p class="error">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div>
-                    <label for="subject_id" class="block text-[13.5px] font-extrabold mb-1">Mata pelajaran</label>
+                    <label for="subject_id" class="label">Mata pelajaran</label>
                     <select id="subject_id" name="subject_id" required
-                            class="w-full rounded-xl border-2 border-[#e6e9f4] px-3.5 py-2.5 outline-none focus:border-[#5b4fe0] bg-white">
+                            class="input">
                         <option value="">Pilih mata pelajaran</option>
                         @foreach ($subjects as $subject)
                             <option value="{{ $subject->id }}" @selected(old('subject_id', $assignment->subject_id) == $subject->id)>
@@ -46,14 +46,14 @@
                         @endforeach
                     </select>
                     @error('subject_id')
-                        <p class="text-sm text-[#e5383b] font-semibold mt-1">{{ $message }}</p>
+                        <p class="error">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div>
-                    <label for="teacher_id" class="block text-[13.5px] font-extrabold mb-1">Guru</label>
+                    <label for="teacher_id" class="label">Guru</label>
                     <select id="teacher_id" name="teacher_id" required
-                            class="w-full rounded-xl border-2 border-[#e6e9f4] px-3.5 py-2.5 outline-none focus:border-[#5b4fe0] bg-white">
+                            class="input">
                         <option value="">Pilih guru</option>
                         @foreach ($teachers as $teacher)
                             <option value="{{ $teacher->id }}" @selected(old('teacher_id', $assignment->teacher_id) == $teacher->id)>
@@ -62,15 +62,15 @@
                         @endforeach
                     </select>
                     @error('teacher_id')
-                        <p class="text-sm text-[#e5383b] font-semibold mt-1">{{ $message }}</p>
+                        <p class="error">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div class="flex gap-2.5 pt-2">
                     <button type="submit"
-                            class="flex-1 rounded-[14px] py-3 font-extrabold text-white bg-gradient-to-r from-[#5b4fe0] to-[#7a6cff] shadow-[0_6px_16px_rgba(91,79,224,.35)] cursor-pointer">Simpan</button>
+                            class="btn btn-primary flex-1">Simpan</button>
                     <a href="{{ route('admin.teaching-assignments.index') }}"
-                       class="rounded-[14px] px-5 py-3 font-extrabold bg-[#f4f6fb] text-[#1f2540]">Batal</a>
+                       class="btn btn-ghost">Batal</a>
                 </div>
             </form>
         @endif

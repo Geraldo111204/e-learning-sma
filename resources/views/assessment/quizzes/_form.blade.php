@@ -1,13 +1,13 @@
-<form method="POST" action="{{ $action }}" class="space-y-4 rounded border bg-white p-4">
+<form method="POST" action="{{ $action }}" class="card space-y-4">
     @csrf
     @if ($method !== 'POST')
         @method($method)
     @endif
 
     <div>
-        <label class="block text-sm font-medium">Mata pelajaran dan kelas</label>
-        <select name="teaching_assignment_id" class="mt-1 w-full rounded border p-2" required>
-            <option value="">- pilih -</option>
+        <label class="label">Mata pelajaran dan kelas</label>
+        <select name="teaching_assignment_id" class="input" required>
+            <option value="">Pilih</option>
             @foreach ($labels as $id => $label)
                 <option value="{{ $id }}" @selected(old('teaching_assignment_id', $quiz->teaching_assignment_id) == $id)>{{ $label }}</option>
             @endforeach
@@ -15,37 +15,41 @@
     </div>
 
     <div>
-        <label class="block text-sm font-medium">Judul ujian</label>
-        <input type="text" name="title" value="{{ old('title', $quiz->title) }}" class="mt-1 w-full rounded border p-2" required>
+        <label class="label">Judul quiz</label>
+        <input type="text" name="title" value="{{ old('title', $quiz->title) }}" class="input" required>
     </div>
 
     <div>
-        <label class="block text-sm font-medium">Deskripsi (opsional)</label>
-        <textarea name="description" rows="3" class="mt-1 w-full rounded border p-2">{{ old('description', $quiz->description) }}</textarea>
+        <label class="label">Petunjuk (opsional)</label>
+        <textarea name="description" rows="3" class="input">{{ old('description', $quiz->description) }}</textarea>
     </div>
 
     <div class="grid gap-4 sm:grid-cols-3">
         <div>
-            <label class="block text-sm font-medium">Mulai</label>
-            <input type="datetime-local" name="start_at" value="{{ old('start_at', $quiz->start_at?->format('Y-m-d\TH:i')) }}" class="mt-1 w-full rounded border p-2" required>
+            <label class="label">Dibuka</label>
+            <input type="datetime-local" name="start_at" value="{{ old('start_at', $quiz->start_at?->format('Y-m-d\TH:i')) }}" class="input" required>
         </div>
         <div>
-            <label class="block text-sm font-medium">Selesai</label>
-            <input type="datetime-local" name="end_at" value="{{ old('end_at', $quiz->end_at?->format('Y-m-d\TH:i')) }}" class="mt-1 w-full rounded border p-2" required>
+            <label class="label">Ditutup</label>
+            <input type="datetime-local" name="end_at" value="{{ old('end_at', $quiz->end_at?->format('Y-m-d\TH:i')) }}" class="input" required>
         </div>
         <div>
-            <label class="block text-sm font-medium">Durasi (menit)</label>
-            <input type="number" name="duration_minutes" min="1" max="600" value="{{ old('duration_minutes', $quiz->duration_minutes) }}" class="mt-1 w-full rounded border p-2" required>
+            <label class="label">Durasi (menit)</label>
+            <input type="number" name="duration_minutes" min="1" max="600" value="{{ old('duration_minutes', $quiz->duration_minutes) }}" class="input" required>
         </div>
     </div>
 
-    <div>
-        <input type="hidden" name="is_published" value="0">
-        <label class="inline-flex items-center gap-2">
-            <input type="checkbox" name="is_published" value="1" @checked(old('is_published', $quiz->is_published))>
-            <span class="text-sm">Publikasikan (siswa bisa melihat ujian ini)</span>
-        </label>
-    </div>
+    @if ($quiz->exists)
+        <div>
+            <input type="hidden" name="is_published" value="0">
+            <label class="inline-flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" name="is_published" value="1" class="h-4 w-4 accent-brand" @checked(old('is_published', $quiz->is_published))>
+                Publikasikan (siswa bisa melihat quiz ini)
+            </label>
+        </div>
+    @else
+        <p class="hint">Quiz disimpan sebagai draf. Setelah menambahkan soal, kamu bisa mempublikasikannya.</p>
+    @endif
 
-    <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-white">{{ $submitLabel }}</button>
+    <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
 </form>

@@ -7,6 +7,7 @@ use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ClassStudentController extends Controller
@@ -62,6 +63,18 @@ class ClassStudentController extends Controller
 
     public function destroy(Classroom $classroom, User $student): RedirectResponse
     {
+        $assignmentIds = $classroom->teachingAssignments()->pluck('id');
+
+        $hasGrades = DB::table('submissions as s')->join('assignments as a', 'a.id', '=', 's.assignment_id')
+                ->whereIn('a.teaching_assignment_id', $assignmentIds)->where('s.student_id', $student->id)->exists()
+            || DB::table('quiz_attempts as qa')->join('quizzes as q', 'q.id', '=', 'qa.quiz_id')
+                ->whereIn('q.teaching_assignment_id', $assignmentIds)->where('qa.student_id', $student->id)->exists()
+            || DB::table('exam_scores')->whereIn('teaching_assignment_id', $assignmentIds)->where('student_id', $student->id)->exists();
+
+        if ($hasGrades) {
+            return back()->with('error', $student->name . ' sudah punya tugas atau nilai di kelas ini, jadi tidak bisa dikeluarkan supaya riwayatnya tidak hilang.');
+        }
+
         $classroom->students()->detach($student->id);
 
         return back()->with('success', $student->name . ' dikeluarkan dari ' . $classroom->name . '.');

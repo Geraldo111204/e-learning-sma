@@ -17,13 +17,14 @@ class MaterialController extends Controller
         $user = $request->user();
 
         $classroom = Classroom::whereHas('students', fn ($q) => $q->where('users.id', $user->id))
+            ->whereHas('academicYear', fn ($q) => $q->where('is_active', true))
             ->with('academicYear')
-            ->orderByDesc('academic_year_id')
             ->first();
 
         $assignments = $classroom
             ? TeachingAssignment::with(['subject', 'teacher', 'classroom'])
                 ->where('class_id', $classroom->id)
+                ->current()
                 ->get()
                 ->sortBy('subject.name')
                 ->values()

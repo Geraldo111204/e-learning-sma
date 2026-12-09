@@ -1,52 +1,51 @@
-@extends('assessment.layout')
+@extends('layouts.app')
 
 @section('title', 'Bobot Nilai')
+@section('subtitle', 'Atur porsi tiap komponen. Totalnya harus 100%.')
 
-@section('assessment_content')
-    @include('assessment._alerts')
-
-    <a href="{{ route('teacher.quizzes.index') }}" class="text-sm text-blue-600">&larr; Kembali ke daftar ujian</a>
-    <h1 class="my-4 text-2xl font-semibold">Bobot Nilai Akhir</h1>
-    <p class="mb-4 text-sm text-gray-600">
-        Nilai akhir = (rata-rata tugas x bobot tugas) + (rata-rata ujian x bobot ujian).
-        Isi bobot tugas, bobot ujian dihitung otomatis sehingga totalnya selalu 100%.
-    </p>
-
-    @forelse ($labels as $id => $label)
-        @php
-            $weight = $weights->get($id);
-            $assignmentWeight = $weight ? $weight->assignment_weight : 40;
-        @endphp
-
-        <form method="POST" action="{{ route('teacher.weights.update', $id) }}" class="weight-form mb-3 rounded border bg-white p-4">
-            @csrf
-            @method('PUT')
-            <p class="font-medium">{{ $label }}</p>
-            <div class="mt-2 flex flex-wrap items-center gap-4">
-                <label class="text-sm">
-                    Bobot tugas (%)
-                    <input type="number" name="assignment_weight" min="0" max="100" value="{{ $assignmentWeight }}" class="ml-2 w-20 rounded border p-1" required>
-                </label>
-                <span class="text-sm">Bobot ujian: <strong class="quiz-weight">{{ 100 - $assignmentWeight }}</strong>%</span>
-                <button type="submit" class="rounded bg-blue-600 px-3 py-1 text-sm text-white">Simpan</button>
-                @unless ($weight)
-                    <span class="text-xs text-gray-500">Belum disimpan (usulan awal 40 / 60)</span>
-                @endunless
-            </div>
-        </form>
-    @empty
-        <p class="text-gray-600">Kamu belum ditugaskan mengajar di kelas mana pun.</p>
-    @endforelse
+@section('content')
+    <div class="grid gap-4 xl:grid-cols-2">
+        @forelse ($labels as $id => $label)
+            @php $current = \App\Support\GradeCalculator::weights($weights->get($id)); @endphp
+            <form method="POST" action="{{ route('teacher.weights.update', $id) }}" class="card weight-form">
+                @csrf
+                @method('PUT')
+                <div class="card-head">
+                    <h2 class="card-title">{{ $label }}</h2>
+                    @unless ($weights->get($id))
+                        <span class="badge badge-muted">Belum disimpan</span>
+                    @endunless
+                </div>
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    @foreach (\App\Support\GradeCalculator::LABELS as $key => $name)
+                        <label class="label">{{ $name }} (%)
+                            <input type="number" name="{{ $key }}_weight" min="0" max="100" value="{{ $current[$key] }}" class="input mt-1.5" required>
+                        </label>
+                    @endforeach
+                </div>
+                <div class="mt-4 flex items-center justify-between">
+                    <span class="text-sm">Total <b class="total"></b>%</span>
+                    <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+                </div>
+            </form>
+        @empty
+            <div class="card"><p class="empty">Kamu belum punya penugasan mengajar.</p></div>
+        @endforelse
+    </div>
 
     <script>
         document.querySelectorAll('.weight-form').forEach(function (form) {
-            var input = form.querySelector('input[name="assignment_weight"]');
-            var output = form.querySelector('.quiz-weight');
-
-            input.addEventListener('input', function () {
-                var value = parseInt(input.value, 10);
-                output.textContent = isNaN(value) ? '-' : (100 - value);
-            });
+            function sum() {
+                var total = 0;
+                form.querySelectorAll('input[type=number]').forEach(function (i) { total += parseInt(i.value, 10) || 0; });
+                var out = form.querySelector('.total');
+                out.textContent = total;
+                out.style.color = total === 100 ? '#08704f' : '#c92a2f';
+                form.querySelector('button').disabled = total !== 100;
+                form.querySelector('button').style.opacity = total === 100 ? 1 : .5;
+            }
+            form.addEventListener('input', sum);
+            sum();
         });
     </script>
 @endsection

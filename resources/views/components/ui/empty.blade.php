@@ -1,1 +1,1 @@
-<p {{ $attributes->merge(['class' => 'py-12 text-center font-bold text-[#6b7394]']) }}>{{ $slot }}</p>
+<p {{ $attributes->merge(['class' => 'empty']) }}>{{ $slot }}</p>

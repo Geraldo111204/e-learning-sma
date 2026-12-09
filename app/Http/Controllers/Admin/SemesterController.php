@@ -56,7 +56,7 @@ class SemesterController extends Controller
             }
 
             if ($year->active_semester >= 2) {
-                return ['error', 'Semester genap sudah berjalan. Akhiri tahun ajaran lewat Kenaikan Kelas.'];
+                return ['error', 'Semester genap sudah berjalan. Akhiri tahun ajaran lewat menu Kenaikan Kelas.'];
             }
 
             $sources = TeachingAssignment::query()
@@ -85,6 +85,8 @@ class SemesterController extends Controller
                         [
                             'assignment_weight' => $source->gradingWeight->assignment_weight,
                             'quiz_weight' => $source->gradingWeight->quiz_weight,
+                            'uts_weight' => $source->gradingWeight->uts_weight,
+                            'uas_weight' => $source->gradingWeight->uas_weight,
                         ]
                     );
                 }

@@ -26,6 +26,15 @@ class TeachingAssignment extends Model
         });
     }
 
+    /** Hanya periode berjalan: tahun ajaran aktif dan semester aktif. */
+    public function scopeCurrent(Builder $query): Builder
+    {
+        return $query->whereHas('classroom.academicYear', function ($year) {
+            $year->where('is_active', true)
+                ->whereColumn('teaching_assignments.semester', 'academic_years.active_semester');
+        });
+    }
+
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'teacher_id');

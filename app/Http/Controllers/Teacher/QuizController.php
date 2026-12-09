@@ -30,7 +30,12 @@ class QuizController extends TeacherController
         $ids = $this->teachingAssignmentIds($request);
 
         return view('assessment.quizzes.create', [
-            'quiz' => new Quiz(['duration_minutes' => 60]),
+            'quiz' => new Quiz([
+                'duration_minutes' => 60,
+                'teaching_assignment_id' => (int) $request->query('ta'),
+                'start_at' => now()->addDay()->setTime(7, 0),
+                'end_at' => now()->addDays(3)->setTime(23, 59),
+            ]),
             'labels' => $this->assignmentLabels($ids),
         ]);
     }
@@ -38,7 +43,8 @@ class QuizController extends TeacherController
     public function store(Request $request): RedirectResponse
     {
         $ids = $this->teachingAssignmentIds($request);
-        $quiz = Quiz::create($this->validatedData($request, $ids));
+        // Quiz baru selalu draf: belum ada soal yang bisa dikerjakan.
+        $quiz = Quiz::create(['is_published' => false] + $this->validatedData($request, $ids));
 
         return redirect()
             ->route('teacher.quizzes.edit', $quiz)
@@ -52,6 +58,7 @@ class QuizController extends TeacherController
 
         return view('assessment.quizzes.edit', [
             'quiz' => $quiz,
+            'locked' => \App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists(),
             'labels' => $this->assignmentLabels($ids),
             'questions' => $quiz->questions()
                 ->orderBy('sort_order')
@@ -70,6 +77,11 @@ class QuizController extends TeacherController
             return back()
                 ->withInput()
                 ->withErrors(['is_published' => 'Tambahkan minimal satu soal sebelum quiz dipublikasikan.']);
+        }
+
+        if ((int) $data['teaching_assignment_id'] !== (int) $quiz->teaching_assignment_id
+            && \App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
+            return back()->withErrors(['quiz' => 'Quiz yang sudah dikerjakan tidak bisa dipindah ke kelas lain.']);
         }
 
         $quiz->update($data);
