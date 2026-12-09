@@ -11,14 +11,18 @@ class RoleMiddleware
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if ($request->user() && ! $request->user()->is_active) {
+        $user = $request->user();
+
+        if ($user && ! $user->is_active) {
             Auth::logout();
             $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'Akun kamu sudah dinonaktifkan.']);
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Akun kamu dinonaktifkan. Hubungi admin.']);
         }
 
-        if (! $request->user() || ! in_array($request->user()->role, $roles, true)) {
+        if (! $user || ! in_array($user->role, $roles, true)) {
             abort(403);
         }
 
