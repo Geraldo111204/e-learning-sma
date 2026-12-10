@@ -63,16 +63,30 @@ class ClassStudentController extends Controller
 
     public function destroy(Classroom $classroom, User $student): RedirectResponse
     {
+        $classroom->load('academicYear');
+
+        // Harus benar-benar anggota kelas ini.
+        if (! $classroom->students()->where('users.id', $student->id)->exists()) {
+            return back()->with('error', $student->name . ' bukan anggota kelas ' . $classroom->name . '.');
+        }
+
+        // Keanggotaan kelas arsip adalah riwayat, tidak boleh diubah.
+        if (! $classroom->academicYear->is_active) {
+            return back()->with('error', 'Kelas ini milik tahun ajaran arsip, anggotanya tidak bisa diubah.');
+        }
+
         $assignmentIds = $classroom->teachingAssignments()->pluck('id');
 
-        $hasGrades = DB::table('submissions as s')->join('assignments as a', 'a.id', '=', 's.assignment_id')
+        $hasHistory = DB::table('submissions as s')->join('assignments as a', 'a.id', '=', 's.assignment_id')
                 ->whereIn('a.teaching_assignment_id', $assignmentIds)->where('s.student_id', $student->id)->exists()
             || DB::table('quiz_attempts as qa')->join('quizzes as q', 'q.id', '=', 'qa.quiz_id')
                 ->whereIn('q.teaching_assignment_id', $assignmentIds)->where('qa.student_id', $student->id)->exists()
-            || DB::table('exam_scores')->whereIn('teaching_assignment_id', $assignmentIds)->where('student_id', $student->id)->exists();
+            || DB::table('exam_scores')->whereIn('teaching_assignment_id', $assignmentIds)->where('student_id', $student->id)->exists()
+            || DB::table('attendance_records as r')->join('attendance_sessions as s', 's.id', '=', 'r.attendance_session_id')
+                ->whereIn('s.teaching_assignment_id', $assignmentIds)->where('r.student_id', $student->id)->exists();
 
-        if ($hasGrades) {
-            return back()->with('error', $student->name . ' sudah punya tugas atau nilai di kelas ini, jadi tidak bisa dikeluarkan supaya riwayatnya tidak hilang.');
+        if ($hasHistory) {
+            return back()->with('error', $student->name . ' sudah punya tugas, nilai, atau absensi di kelas ini, jadi tidak bisa dikeluarkan supaya riwayatnya tidak hilang.');
         }
 
         $classroom->students()->detach($student->id);

@@ -7,7 +7,7 @@
     <div class="mb-4 flex gap-1 overflow-x-auto">
         @foreach ($courses as $course)
             <a href="{{ route('teacher.materials.index', ['subject' => $course['id']]) }}" class="tab {{ $course['id'] === $current['id'] ? 'tab-active' : '' }}">
-                {{ $course['subject'] }} · {{ $course['class'] }} <span class="ml-1 text-muted">{{ $counts[$course['id']] ?? 0 }}</span>
+                {{ $course['subject'] }} &middot; {{ $course['class'] }} <span class="ml-1 text-muted">{{ $counts[$course['id']] ?? 0 }}</span>
             </a>
         @endforeach
     </div>
@@ -60,17 +60,28 @@
                                         <div class="text-[13px] text-muted">{{ $material->description }}</div>
                                     @endif
                                     <div class="break-all text-[12.5px] text-muted">
-                                        {{ $material->is_video ? $material->video_url : $material->file_name.' · '.$material->file_size_label }}
-                                        @if (! $material->is_video && ! $material->file_exists)
-                                            <span class="badge badge-warning">Berkas hilang</span>
+                                        @if ($material->is_video)
+                                            {{ $material->video_url }}
+                                        @else
+                                            {{ $material->file_name }} &middot; {{ $material->file_size_label }}
+                                            @unless ($material->file_exists)
+                                                <span class="badge badge-warning">Berkas hilang</span>
+                                            @endunless
                                         @endif
                                     </div>
                                 </div>
-                                <form method="POST" action="{{ route('teacher.materials.destroy', $material) }}" data-confirm="Hapus materi {{ $material->title }}?">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
-                                </form>
+                                <div class="flex items-center gap-2">
+                                    @if ($material->is_video)
+                                        <a href="{{ $material->video_url }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Buka</a>
+                                    @elseif ($material->file_exists)
+                                        <a href="{{ route('teacher.materials.download', $material) }}" class="btn btn-ghost btn-sm">Unduh</a>
+                                    @endif
+                                    <form method="POST" action="{{ route('teacher.materials.destroy', $material) }}" data-confirm="Hapus materi {{ $material->title }}?">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                    </form>
+                                </div>
                             </div>
                             <details class="mt-1 text-sm">
                                 <summary class="cursor-pointer font-semibold text-brand">Ubah</summary>

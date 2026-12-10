@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\Quiz;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -33,16 +34,33 @@ abstract class TeacherController extends Controller
                 ->whereColumn('ta.semester', 'ay.active_semester');
         }
 
-        return $query->pluck('ta.id')->all();
+        return array_map('intval', $query->pluck('ta.id')->all());
     }
 
     /** Hentikan dengan 403 kalau quiz ini bukan milik guru yang login (semua periode). */
     protected function authorizeQuiz(Request $request, Quiz $quiz): void
     {
         abort_unless(
-            in_array($quiz->teaching_assignment_id, $this->teachingAssignmentIds($request, false)),
+            in_array((int) $quiz->teaching_assignment_id, $this->teachingAssignmentIds($request, false), true),
             403
         );
+    }
+
+    /**
+     * Untuk aksi yang mengubah quiz (ubah, hapus, tambah/ubah/hapus soal):
+     * milik guru ini dan periodenya harus periode berjalan.
+     * Mengembalikan redirect berisi pesan bila periodenya arsip, atau null bila boleh lanjut.
+     */
+    protected function guardEditableQuiz(Request $request, Quiz $quiz): ?RedirectResponse
+    {
+        $this->authorizeQuiz($request, $quiz);
+
+        if (in_array((int) $quiz->teaching_assignment_id, $this->teachingAssignmentIds($request), true)) {
+            return null;
+        }
+
+        return redirect()->route('teacher.quizzes.results', $quiz)
+            ->with('error', 'Quiz dari periode arsip hanya bisa dilihat, tidak bisa diubah.');
     }
 
     /** Daftar label "Mapel - Kelas" untuk dropdown, kuncinya teaching_assignment_id. */

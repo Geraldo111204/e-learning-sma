@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Mata Pelajaran')
-@section('subtitle', 'Kelola daftar mata pelajaran.')
+@section('subtitle', 'Kelola daftar mata pelajaran dan KKM-nya.')
 
 @section('content')
     <div class="card">
@@ -20,6 +20,7 @@
                         <tr>
                             <th>Kode</th>
                             <th>Nama</th>
+                            <th class="text-right">KKM</th>
                             <th>Penugasan</th>
                             <th class="text-right">Aksi</th>
                         </tr>
@@ -29,6 +30,7 @@
                             <tr>
                                 <td><span class="badge badge-primary">{{ $subject->code }}</span></td>
                                 <td class="font-semibold">{{ $subject->name }}</td>
+                                <td class="text-right font-semibold">{{ $subject->kkm }}</td>
                                 <td class="text-muted">{{ $subject->teaching_assignments_count }} kelas</td>
                                 <td>
                                     <div class="flex justify-end gap-2">

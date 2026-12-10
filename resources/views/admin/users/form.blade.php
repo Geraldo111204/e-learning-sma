@@ -31,6 +31,15 @@
             </div>
 
             <div>
+                <label for="identity_number" class="label">NIS / NIP <span class="font-semibold text-muted">(opsional)</span></label>
+                <input id="identity_number" name="identity_number" type="text" maxlength="30" value="{{ old('identity_number', $user->identity_number) }}"
+                       class="input">
+                @error('identity_number')
+                    <p class="error">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
                 <label for="role" class="label">Role</label>
                 <select id="role" name="role" required
                         class="input">
@@ -49,6 +58,7 @@
                 </label>
                 <input id="password" name="password" type="password" @if (! $user->exists) required @endif autocomplete="new-password"
                        class="input">
+                <p class="hint">Password yang diatur admin bersifat sementara: pengguna wajib menggantinya saat masuk.</p>
                 @error('password')
                     <p class="error">{{ $message }}</p>
                 @enderror

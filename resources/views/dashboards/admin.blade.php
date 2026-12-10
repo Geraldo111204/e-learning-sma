@@ -21,6 +21,12 @@
         @endforeach
     </div>
 
+    @if ($year && $summary['total'] > 0)
+        <div class="mt-5">
+            @include('admin.partials.completeness')
+        </div>
+    @endif
+
     @php $done = collect($steps)->where(1, true)->count(); @endphp
 
     <div class="mt-5 grid gap-5 lg:grid-cols-5">
@@ -33,7 +39,13 @@
                 @foreach ($steps as $i => [$label, $ok, $url])
                     <li>
                         <a href="{{ $url }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-canvas">
-                            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold {{ $ok ? 'bg-[#e3f8ef] text-[#08704f]' : 'bg-brand-soft text-brand' }}">{{ $ok ? '✓' : $i + 1 }}</span>
+                            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold {{ $ok ? 'bg-[#e3f8ef] text-[#08704f]' : 'bg-brand-soft text-brand' }}">
+                                @if ($ok)
+                                    &check;
+                                @else
+                                    {{ $i + 1 }}
+                                @endif
+                            </span>
                             <span class="{{ $ok ? 'text-muted line-through' : 'font-semibold' }}">{{ $label }}</span>
                         </a>
                     </li>
@@ -53,7 +65,7 @@
             @else
                 <div class="table-wrap">
                     <table class="table">
-                        <thead><tr><th>Kelas</th><th>Siswa</th><th>Mapel berguru</th><th></th></tr></thead>
+                        <thead><tr><th>Kelas</th><th>Siswa</th><th>Guru ditugaskan</th><th></th></tr></thead>
                         <tbody>
                             @foreach ($classes as $class)
                                 <tr>

@@ -15,16 +15,22 @@ return [
         ['group' => 'Akademik', 'label' => 'Penugasan Guru', 'route' => 'admin.teaching-assignments.index', 'match' => 'admin.teaching-assignments.*'],
         ['group' => 'Akhir Periode', 'label' => 'Semester', 'route' => 'admin.semester.show', 'match' => 'admin.semester.*'],
         ['group' => 'Akhir Periode', 'label' => 'Kenaikan Kelas', 'route' => 'admin.promotion.show', 'match' => 'admin.promotion.*'],
+        ['group' => 'Kesiswaan', 'label' => 'Absensi', 'route' => 'admin.attendance.index', 'match' => 'admin.attendance.*'],
+        ['group' => 'Kesiswaan', 'label' => 'Peringatan Siswa', 'route' => 'admin.warnings.index', 'match' => 'admin.warnings.*'],
+        ['group' => 'Akun', 'label' => 'Pemberitahuan', 'route' => 'notices.index', 'match' => 'notices.*'],
+        ['group' => 'Akun', 'label' => 'Log Aktivitas', 'route' => 'admin.audit.index', 'match' => 'admin.audit.*'],
     ],
 
     'guru' => [
         ['label' => 'Dashboard', 'route' => 'guru.dashboard'],
         ['label' => 'Kelas Saya', 'route' => 'guru.classes.index', 'match' => 'guru.classes.*'],
         ['group' => 'Pembelajaran', 'label' => 'Materi', 'route' => 'teacher.materials.index', 'match' => 'teacher.materials.*'],
+        ['group' => 'Pembelajaran', 'label' => 'Absensi', 'route' => 'teacher.attendance.index', 'match' => 'teacher.attendance.*'],
         ['group' => 'Pembelajaran', 'label' => 'Tugas', 'route' => 'teacher.assignments.index', 'match' => 'teacher.assignments.*'],
         ['group' => 'Pembelajaran', 'label' => 'Quiz', 'route' => 'teacher.quizzes.index', 'match' => 'teacher.quizzes.*'],
         ['group' => 'Penilaian', 'label' => 'Bobot Nilai', 'route' => 'teacher.weights.index', 'match' => 'teacher.weights.*'],
         ['group' => 'Penilaian', 'label' => 'Rekap Nilai', 'route' => 'teacher.recap.index', 'match' => 'teacher.recap.*'],
+        ['group' => 'Akun', 'label' => 'Pemberitahuan', 'route' => 'notices.index', 'match' => 'notices.*'],
     ],
 
     'siswa' => [
@@ -34,6 +40,9 @@ return [
         ['group' => 'Belajar', 'label' => 'Tugas', 'route' => 'student.assignments.index', 'match' => 'student.assignments.*'],
         ['group' => 'Belajar', 'label' => 'Quiz Saya', 'route' => 'student.quizzes.index', 'match' => 'student.quizzes.*'],
         ['group' => 'Hasil', 'label' => 'Nilai Saya', 'route' => 'student.grades.index', 'match' => 'student.grades.*'],
+        ['group' => 'Hasil', 'label' => 'Absensi Saya', 'route' => 'student.attendance.index', 'match' => 'student.attendance.*'],
+        ['group' => 'Hasil', 'label' => 'Peringatan Saya', 'route' => 'student.warnings.index', 'match' => 'student.warnings.*'],
+        ['group' => 'Akun', 'label' => 'Pemberitahuan', 'route' => 'notices.index', 'match' => 'notices.*'],
     ],
 
 ];

@@ -64,15 +64,23 @@ class QuizResultController extends TeacherController
         $this->authorizeAttempt($request, $quiz, $attempt);
 
         $data = $request->validate(
-            ['scores' => ['required', 'array'], 'scores.*' => ['required', 'numeric', 'between:0,100']],
-            ['scores.*.required' => 'Semua jawaban essay harus diberi nilai.', 'scores.*.between' => 'Nilai harus 0 sampai 100.']
+            ['scores' => ['nullable', 'array'], 'scores.*' => ['nullable', 'numeric', 'between:0,100']],
+            ['scores.*.numeric' => 'Nilai essay harus berupa angka.', 'scores.*.between' => 'Nilai harus 0 sampai 100.']
         );
 
-        DB::transaction(function () use ($attempt, $data) {
-            foreach ($attempt->answers()->whereNotNull('essay_text')->get() as $answer) {
-                if (isset($data['scores'][$answer->id])) {
-                    $answer->update(['essay_score' => $data['scores'][$answer->id]]);
-                }
+        $scores = $data['scores'] ?? [];
+
+        // Hanya essay yang benar-benar dijawab siswa yang wajib dinilai.
+        $answers = $attempt->answers()->whereNotNull('essay_text')->get();
+
+        if ($answers->contains(fn ($answer) => ($scores[$answer->id] ?? null) === null)) {
+            return back()->withInput()
+                ->withErrors(['scores' => 'Semua jawaban essay yang diisi siswa harus diberi nilai.']);
+        }
+
+        DB::transaction(function () use ($attempt, $answers, $scores) {
+            foreach ($answers as $answer) {
+                $answer->update(['essay_score' => $scores[$answer->id]]);
             }
             QuizScore::refresh($attempt);
         });

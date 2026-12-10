@@ -4,6 +4,7 @@
 
     $icon = fn (string $route) => match (true) {
         str_contains($route, 'dashboard') => 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+        str_contains($route, 'notices') => 'M15 17h5l-1.4-1.4a2 2 0 01-.6-1.4V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0m6 0H9',
         str_contains($route, 'promotion') => 'M12 19V5M6 11l6-6 6 6',
         str_contains($route, 'users') => 'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M21 20v-1a4 4 0 00-3-3.8M16 4.2a3.5 3.5 0 010 6.6',
         str_contains($route, 'teaching') => 'M4 5h16v11H4zM12 16v4M8 20h8',
@@ -45,6 +46,9 @@
                class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ $active ? 'bg-[#4f46e5] text-white' : ($exists ? 'text-white/70 hover:bg-white/10 hover:text-white' : 'cursor-not-allowed text-white/30') }}">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon($item['route']) }}"/></svg>
                 <span class="truncate">{{ $item['label'] }}</span>
+                @if ($item['route'] === 'notices.index' && ($unreadNotices ?? 0) > 0)
+                    <span class="ml-auto rounded-full bg-[#c92a2f] px-1.5 text-[11px] font-bold text-white">{{ $unreadNotices > 99 ? '99+' : $unreadNotices }}</span>
+                @endif
             </a>
         @endforeach
     </nav>

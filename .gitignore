@@ -24,3 +24,8 @@ Homestead.yaml
 Thumbs.db
 LARAVEL_PROJECT_STRUCTURE.txt
 /routes/local_dev.php
+
+.env
+/vendor
+/node_modules
+project_context_ai.txt

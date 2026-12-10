@@ -25,6 +25,8 @@
         document.getElementById('confirm-yes').onclick = function () {
             dialog.close();
             pending.dataset.confirmed = '1';
+            // Memberi tahu form bahwa pengiriman sudah dikonfirmasi (dipakai untuk membersihkan draf quiz).
+            pending.dispatchEvent(new Event('confirmed'));
             pending.submit();
         };
     })();

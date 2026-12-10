@@ -48,6 +48,10 @@
             var key = 'quiz-{{ $quiz->id }}-{{ auth()->id() }}';
             var draft = {};
 
+            function clearDraft() {
+                try { localStorage.removeItem(key); } catch (e) {}
+            }
+
             // Jawaban disimpan di browser supaya tidak hilang kalau halaman termuat ulang.
             try { draft = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
             form.querySelectorAll('input[type=radio], textarea').forEach(function (el) {
@@ -72,9 +76,13 @@
             });
             count();
 
+            // Draf dihapus begitu pengiriman dikonfirmasi (dialog konfirmasi memicu event ini).
+            form.addEventListener('confirmed', clearDraft);
+
             function tick() {
                 if (remaining <= 0) {
                     label.textContent = '0:00';
+                    clearDraft();
                     form.submit();
                     return;
                 }

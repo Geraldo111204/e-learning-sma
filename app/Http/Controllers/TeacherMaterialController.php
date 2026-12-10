@@ -92,7 +92,7 @@ class TeacherMaterialController extends Controller
             $row['video_url'] = $data['video_url'];
         } else {
             $file = $request->file('file');
-            $row['file_path'] = $file->store('materials/' . $data['teaching_assignment_id'], 'public');
+            $row['file_path'] = $file->store('materials/' . $data['teaching_assignment_id'], Material::DISK);
             $row['file_name'] = $file->getClientOriginalName();
             $row['file_size'] = (int) ceil($file->getSize() / 1024);
         }
@@ -127,10 +127,10 @@ class TeacherMaterialController extends Controller
             $material->video_url = $data['video_url'];
         } elseif ($request->hasFile('file')) {
             if ($material->file_path) {
-                Storage::disk('public')->delete($material->file_path);
+                Storage::disk(Material::DISK)->delete($material->file_path);
             }
             $file = $request->file('file');
-            $material->file_path = $file->store('materials/' . $material->teaching_assignment_id, 'public');
+            $material->file_path = $file->store('materials/' . $material->teaching_assignment_id, Material::DISK);
             $material->file_name = $file->getClientOriginalName();
             $material->file_size = (int) ceil($file->getSize() / 1024);
         }
@@ -149,13 +149,30 @@ class TeacherMaterialController extends Controller
         $subject = $material->teaching_assignment_id;
 
         if ($material->file_path) {
-            Storage::disk('public')->delete($material->file_path);
+            Storage::disk(Material::DISK)->delete($material->file_path);
         }
         $material->delete();
 
         return redirect()
             ->route('teacher.materials.index', ['subject' => $subject])
             ->with('success', 'Materi dihapus.');
+    }
+
+    /** Guru boleh mengunduh materinya sendiri, termasuk dari periode arsip. */
+    public function download(Request $request, Material $material)
+    {
+        abort_unless($material->material_type === 'file' && $material->file_path, 404);
+        abort_unless(
+            TeachingAssignment::whereKey($material->teaching_assignment_id)
+                ->where('teacher_id', $request->user()->id)->exists(),
+            403
+        );
+
+        if (! Storage::disk(Material::DISK)->exists($material->file_path)) {
+            return back()->with('error', 'Berkas materi tidak ditemukan. Unggah ulang lewat tombol Ubah.');
+        }
+
+        return Storage::disk(Material::DISK)->download($material->file_path, $material->file_name);
     }
 
     private function youtubeRule(): \Closure

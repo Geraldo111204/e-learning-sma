@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Subject;
+use App\Support\GradeCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ class SubjectController extends Controller
 
     public function create()
     {
-        return view('admin.subjects.form', ['subject' => new Subject()]);
+        return view('admin.subjects.form', ['subject' => new Subject(['kkm' => GradeCalculator::DEFAULT_KKM])]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -60,11 +61,15 @@ class SubjectController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'code' => ['required', 'string', 'max:10', Rule::unique('subjects', 'code')->ignore($subject?->id)],
+            'kkm' => ['required', 'integer', 'between:0,100'],
         ], [
             'name.required' => 'Nama mata pelajaran wajib diisi.',
             'code.required' => 'Kode wajib diisi.',
             'code.max' => 'Kode maksimal 10 karakter.',
             'code.unique' => 'Kode ini sudah dipakai mata pelajaran lain.',
+            'kkm.required' => 'KKM wajib diisi.',
+            'kkm.integer' => 'KKM harus berupa bilangan bulat.',
+            'kkm.between' => 'KKM harus antara 0 sampai 100.',
         ]);
     }
 }

@@ -14,7 +14,7 @@ Route::get('/', function () {
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.attempt');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -38,3 +38,15 @@ require __DIR__.'/tugas.php';
 require __DIR__.'/assessment.php';
 require __DIR__.'/assessment_student.php';
 require __DIR__.'/assessment_reports.php';
+
+// Pemberitahuan (semua role)
+require __DIR__.'/pemberitahuan.php';
+
+// Peringatan siswa (admin dan siswa)
+require __DIR__.'/peringatan.php';
+
+// Absensi (guru, admin, siswa)
+require __DIR__.'/absensi.php';
+
+// Keamanan akun (ganti password wajib, lupa password)
+require __DIR__.'/keamanan.php';

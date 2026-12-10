@@ -64,10 +64,10 @@ class MaterialController extends Controller
             ->exists();
         abort_unless($allowed, 403);
 
-        if (! Storage::disk('public')->exists($material->file_path)) {
+        if (! Storage::disk(Material::DISK)->exists($material->file_path)) {
             return back()->with('error', 'Berkas ini belum tersedia. Minta guru untuk mengunggah ulang.');
         }
 
-        return Storage::disk('public')->download($material->file_path, $material->file_name);
+        return Storage::disk(Material::DISK)->download($material->file_path, $material->file_name);
     }
 }

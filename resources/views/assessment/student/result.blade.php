@@ -18,3 +18,10 @@
         <a href="{{ route('student.quizzes.index') }}" class="btn btn-ghost mt-5">Kembali ke daftar quiz</a>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        // Hapus draf jawaban yang tersimpan di browser (quiz sudah terkirim).
+        try { localStorage.removeItem('quiz-{{ $quiz->id }}-{{ auth()->id() }}'); } catch (e) {}
+    </script>
+@endpush

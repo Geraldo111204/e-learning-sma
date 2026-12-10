@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -51,14 +52,17 @@ class QuizController extends TeacherController
             ->with('status', 'Quiz dibuat. Sekarang tambahkan soal.');
     }
 
-    public function edit(Request $request, Quiz $quiz): View
+    public function edit(Request $request, Quiz $quiz): View|RedirectResponse
     {
-        $this->authorizeQuiz($request, $quiz);
+        if ($redirect = $this->guardEditableQuiz($request, $quiz)) {
+            return $redirect;
+        }
+
         $ids = $this->teachingAssignmentIds($request);
 
         return view('assessment.quizzes.edit', [
             'quiz' => $quiz,
-            'locked' => \App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists(),
+            'locked' => QuizAttempt::where('quiz_id', $quiz->id)->exists(),
             'labels' => $this->assignmentLabels($ids),
             'questions' => $quiz->questions()
                 ->orderBy('sort_order')
@@ -69,7 +73,10 @@ class QuizController extends TeacherController
 
     public function update(Request $request, Quiz $quiz): RedirectResponse
     {
-        $this->authorizeQuiz($request, $quiz);
+        if ($redirect = $this->guardEditableQuiz($request, $quiz)) {
+            return $redirect;
+        }
+
         $ids = $this->teachingAssignmentIds($request);
         $data = $this->validatedData($request, $ids);
 
@@ -80,7 +87,7 @@ class QuizController extends TeacherController
         }
 
         if ((int) $data['teaching_assignment_id'] !== (int) $quiz->teaching_assignment_id
-            && \App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
+            && QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
             return back()->withErrors(['quiz' => 'Quiz yang sudah dikerjakan tidak bisa dipindah ke kelas lain.']);
         }
 
@@ -93,9 +100,11 @@ class QuizController extends TeacherController
 
     public function destroy(Request $request, Quiz $quiz): RedirectResponse
     {
-        $this->authorizeQuiz($request, $quiz);
+        if ($redirect = $this->guardEditableQuiz($request, $quiz)) {
+            return $redirect;
+        }
 
-        if (\App\Models\QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
+        if (QuizAttempt::where('quiz_id', $quiz->id)->exists()) {
             return back()->withErrors(['quiz' => 'Quiz ini sudah dikerjakan siswa, jadi tidak bisa dihapus.']);
         }
         $quiz->delete();

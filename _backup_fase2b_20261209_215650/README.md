@@ -1,0 +1,50 @@
+# LearnHub - E-Learning SMA
+
+Aplikasi e-learning SMA berbasis Laravel 13 (PHP 8.4, Blade, Tailwind CSS 4).
+Tiga peran: **admin**, **guru**, **siswa**.
+
+## Menjalankan
+
+```bash
+composer install
+copy .env.example .env      # lalu atur DB_DATABASE, DB_USERNAME, DB_PASSWORD
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed         # hanya untuk data contoh
+npm install
+npm run build
+php artisan serve
+```
+
+Akun contoh (password `password`): `admin@sekolah.test`, `guru@sekolah.test`, `siswa@sekolah.test`.
+
+Pastikan di `.env`: `APP_LOCALE=id`, `APP_FALLBACK_LOCALE=id`, `APP_FAKER_LOCALE=id_ID`.
+
+## Scheduler (wajib untuk quiz)
+
+Quiz yang waktunya habis ditutup otomatis oleh perintah `quizzes:finalize-expired` setiap menit.
+
+- Development: `php artisan schedule:work`
+- Windows/XAMPP: Task Scheduler, jalankan tiap 1 menit `php.exe artisan schedule:run` (Start in: folder proyek)
+- Linux: `* * * * * cd /path/proyek && php artisan schedule:run >> /dev/null 2>&1`
+
+## Fitur utama
+
+- **Admin**: pengguna (import guru dan siswa dari daftar "Nama, email"), mapel, tahun ajaran, kelas, penempatan siswa, penugasan guru, tutup semester, kenaikan kelas.
+- **Guru**: materi (berkas atau YouTube), tugas, quiz (pilihan ganda dan essay), bobot nilai, rekap nilai dengan UTS/UAS.
+- **Siswa**: materi, tugas, quiz (sekali kerja, ada timer), nilai per periode.
+
+## Catatan penting
+
+- **Berkas privat**: materi, lampiran tugas, dan jawaban siswa disimpan di `storage/app/private` dan hanya bisa diunduh setelah login dengan hak akses yang sesuai. Bila memiliki materi lama dari versi sebelumnya, jalankan sekali: `php artisan materials:move-to-private` (tambahkan `--dry-run` untuk simulasi).
+- **Bobot nilai**: total empat komponen (Tugas, Quiz, UTS, UAS) harus 100%. Opsi "hitung 0" membuat tugas yang lewat batas tanpa pengumpulan dan quiz yang tertutup tanpa dikerjakan dihitung 0. Nilai akhir bertanda "Belum lengkap" bila ada komponen berbobot yang kosong.
+- **Periode arsip**: data semester atau tahun ajaran lama hanya bisa dilihat. Quiz, bobot, dan konten periode arsip tidak bisa diubah.
+- **Unique index**: satu kelas hanya punya satu guru untuk satu mapel per semester (database ikut menjaga ini).
+
+## Tes
+
+```bash
+php artisan test
+```
+
+Tes memakai SQLite in-memory, jadi ekstensi PHP `pdo_sqlite` dan `sqlite3` harus aktif.

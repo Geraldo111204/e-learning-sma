@@ -96,7 +96,7 @@ class LearningSeeder extends Seeder
                 $data['video_url'] = 'https://www.youtube.com/watch?v=' . self::VIDEO;
             } else {
                 $path = 'materials/' . $ta->id . '/mat' . $n . '-pertemuan-' . $meeting . '.txt';
-                Storage::disk('public')->put($path, "Materi contoh: {$title}\n\nBerkas ini dibuat oleh seeder.");
+                Storage::disk(Material::DISK)->put($path, "Materi contoh: {$title}\n\nBerkas ini dibuat oleh seeder.");
 
                 $data['file_path'] = $path;
                 $data['file_name'] = 'pertemuan-' . $meeting . '-' . Str::slug($name) . '.txt';

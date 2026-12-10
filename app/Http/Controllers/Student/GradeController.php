@@ -24,7 +24,12 @@ class GradeController extends StudentController
         $subjects = [];
         foreach ($labels as $id => $label) {
             $book = Gradebook::forAssignment($id);
-            $subjects[] = ['label' => $label, 'weights' => $book['weights'], 'row' => $book['rows']->firstWhere('id', $user->id)];
+            $subjects[] = [
+                'label' => $label,
+                'weights' => $book['weights'],
+                'kkm' => $book['kkm'],
+                'row' => $book['rows']->firstWhere('id', $user->id),
+            ];
         }
 
         return view('assessment.student.grades', compact('periods', 'period', 'running', 'subjects'));

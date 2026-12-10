@@ -16,7 +16,9 @@ class QuestionController extends TeacherController
 
     public function store(Request $request, Quiz $quiz): RedirectResponse
     {
-        $this->authorizeQuiz($request, $quiz);
+        if ($redirect = $this->guard($request, $quiz)) {
+            return $redirect;
+        }
 
         if ($this->locked($quiz)) {
             return back()->withErrors(['question' => self::LOCKED]);
@@ -46,7 +48,9 @@ class QuestionController extends TeacherController
 
     public function edit(Request $request, Quiz $quiz, Question $question): View|RedirectResponse
     {
-        $this->authorizeQuestion($request, $quiz, $question);
+        if ($redirect = $this->guard($request, $quiz, $question)) {
+            return $redirect;
+        }
 
         if ($this->locked($quiz)) {
             return redirect()->route('teacher.quizzes.edit', $quiz)->withErrors(['question' => self::LOCKED]);
@@ -59,7 +63,9 @@ class QuestionController extends TeacherController
 
     public function update(Request $request, Quiz $quiz, Question $question): RedirectResponse
     {
-        $this->authorizeQuestion($request, $quiz, $question);
+        if ($redirect = $this->guard($request, $quiz, $question)) {
+            return $redirect;
+        }
 
         if ($this->locked($quiz)) {
             return redirect()->route('teacher.quizzes.edit', $quiz)->withErrors(['question' => self::LOCKED]);
@@ -87,7 +93,9 @@ class QuestionController extends TeacherController
 
     public function destroy(Request $request, Quiz $quiz, Question $question): RedirectResponse
     {
-        $this->authorizeQuestion($request, $quiz, $question);
+        if ($redirect = $this->guard($request, $quiz, $question)) {
+            return $redirect;
+        }
 
         if ($this->locked($quiz)) {
             return back()->withErrors(['question' => self::LOCKED]);
@@ -107,11 +115,19 @@ class QuestionController extends TeacherController
         return QuizAttempt::where('quiz_id', $quiz->id)->exists();
     }
 
-    /** Quiz harus milik guru yang login, dan soal harus bagian dari quiz itu. */
-    private function authorizeQuestion(Request $request, Quiz $quiz, Question $question): void
+    /**
+     * Quiz harus milik guru yang login dan berada di periode berjalan,
+     * serta soal harus bagian dari quiz itu. Mengembalikan redirect bila periodenya arsip.
+     */
+    private function guard(Request $request, Quiz $quiz, ?Question $question = null): ?RedirectResponse
     {
-        $this->authorizeQuiz($request, $quiz);
-        abort_unless($question->quiz_id === $quiz->id, 404);
+        if ($redirect = $this->guardEditableQuiz($request, $quiz)) {
+            return $redirect;
+        }
+
+        abort_if($question && (int) $question->quiz_id !== (int) $quiz->id, 404);
+
+        return null;
     }
 
     private function validatedData(Request $request): array

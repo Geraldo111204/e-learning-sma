@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
+use App\Models\AuditLog;
 use App\Models\GradingWeight;
 use App\Models\TeachingAssignment;
+use App\Support\GradeCompleteness;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,9 @@ class SemesterController extends Controller
             ->where('semester', $year->active_semester)
             ->pluck('id');
 
+        // Peringatan kelengkapan nilai semester ganjil (tidak memblokir penutupan).
+        $panel = $year->active_semester === 1 ? GradeCompleteness::panel() : null;
+
         return view('admin.semester.show', [
             'year' => $year,
             'stats' => [
@@ -38,7 +43,11 @@ class SemesterController extends Controller
                     ->whereNull('s.graded_at')
                     ->count(),
             ],
-        ]);
+        ] + ($panel ? [
+            'groups' => $panel['groups'],
+            'summary' => $panel['summary'],
+            'last' => $panel['last'],
+        ] : []));
     }
 
     public function close(Request $request): RedirectResponse
@@ -87,12 +96,20 @@ class SemesterController extends Controller
                             'quiz_weight' => $source->gradingWeight->quiz_weight,
                             'uts_weight' => $source->gradingWeight->uts_weight,
                             'uas_weight' => $source->gradingWeight->uas_weight,
+                            'count_missing_as_zero' => $source->gradingWeight->count_missing_as_zero,
                         ]
                     );
                 }
             }
 
             $year->update(['active_semester' => 2]);
+
+            AuditLog::record(
+                'semester.close',
+                "Menutup semester ganjil tahun ajaran {$year->name}; semester genap dimulai dengan {$copied} penugasan.",
+                $year,
+                ['copied' => $copied]
+            );
 
             return ['success', "Semester ganjil ditutup. Semester genap dimulai dengan {$copied} penugasan. Nilai semester ganjil tetap tersimpan."];
         });

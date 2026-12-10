@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Assignment;
 use App\Models\Classroom;
+use App\Models\Notice;
 use App\Models\Quiz;
+use App\Models\StudentWarning;
 use App\Models\Subject;
 use App\Models\Submission;
 use App\Models\TeachingAssignment;
 use App\Models\User;
+use App\Support\AttendanceStats;
+use App\Support\GradeCompleteness;
 use App\Support\Period;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,18 +42,27 @@ class DashboardController extends Controller
             ['Aktifkan tahun ajaran', (bool) $year, route('admin.academic-years.index')],
             ['Tambah mata pelajaran', $subjects > 0, route('admin.subjects.index')],
             ['Buat kelas tahun ajaran aktif', $classes->isNotEmpty(), route('admin.classes.index')],
-            ['Daftarkan akun guru', $teachers > 0, route('admin.users.index', ['role' => 'guru'])],
-            ['Daftarkan akun siswa', $students > 0, route('admin.users.import')],
+            ['Daftarkan akun guru', $teachers > 0, route('admin.users.import', 'guru')],
+            ['Daftarkan akun siswa', $students > 0, route('admin.users.import', 'siswa')],
             ['Tempatkan semua siswa ke kelas', $students > 0 && $unplaced === 0, route('admin.classes.index')],
             ['Tugaskan guru di setiap kelas', $classes->isNotEmpty() && $classes->every(fn ($c) => $c->teaching_assignments_count > 0), route('admin.teaching-assignments.index')],
         ];
 
-        return view('dashboards.admin', compact('year', 'classes', 'teachers', 'students', 'subjects', 'unplaced', 'steps'));
+        $panel = GradeCompleteness::panel();
+
+        return view('dashboards.admin', compact('year', 'classes', 'teachers', 'students', 'subjects', 'unplaced', 'steps') + [
+            'groups' => $panel['groups'],
+            'summary' => $panel['summary'],
+            'last' => $panel['last'],
+        ]);
     }
 
     public function guru(Request $request)
     {
-        $assignments = TeachingAssignment::where('teacher_id', $request->user()->id)
+        $user = $request->user();
+        $year = Period::active();
+
+        $assignments = TeachingAssignment::where('teacher_id', $user->id)
             ->current()
             ->with(['subject', 'classroom' => fn ($q) => $q->withCount('students')])
             ->get()
@@ -75,13 +88,27 @@ class DashboardController extends Controller
 
         $drafts = Quiz::whereIn('teaching_assignment_id', $ids)->where('is_published', false)->get();
 
+        // Pengingat dari admin yang belum dibaca, dan checklist kelengkapan kelas guru ini.
+        $reminders = Notice::where('recipient_id', $user->id)
+            ->where('type', 'grade_reminder')
+            ->whereNull('read_at')
+            ->with('sender:id,name')
+            ->latest()
+            ->get();
+
+        $checklist = $year
+            ? GradeCompleteness::forPeriod($year, (int) $year->active_semester, (int) $user->id)
+            : collect();
+
         return view('dashboards.guru', [
-            'year' => Period::active(),
+            'year' => $year,
             'assignments' => $assignments,
             'studentCount' => $assignments->unique('class_id')->sum(fn ($ta) => $ta->classroom->students_count),
             'toGrade' => $toGrade,
             'essays' => $essays,
             'drafts' => $drafts,
+            'reminders' => $reminders,
+            'checklist' => $checklist,
         ]);
     }
 
@@ -116,6 +143,17 @@ class DashboardController extends Controller
 
         $subjectNames = $assignments->mapWithKeys(fn ($ta) => [$ta->id => $ta->subject->name]);
 
-        return view('dashboards.siswa', compact('classroom', 'assignments', 'tasks', 'quizzes', 'subjectNames'));
+        // Peringatan aktif dari admin: yang belum dibaca dan tingkat berat tampil lebih dulu.
+        $warnings = StudentWarning::where('student_id', $studentId)
+            ->whereNull('revoked_at')
+            ->orderByRaw('CASE WHEN acknowledged_at IS NULL THEN 0 ELSE 1 END')
+            ->orderByDesc('level')
+            ->latest()
+            ->get();
+
+        // Ringkasan kehadiran periode berjalan (hanya sesi yang sudah ditutup guru).
+        $attendance = AttendanceStats::forStudent((int) $studentId, $ids->map(fn ($v) => (int) $v)->all());
+
+        return view('dashboards.siswa', compact('classroom', 'assignments', 'tasks', 'quizzes', 'subjectNames', 'warnings', 'attendance'));
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
@@ -45,7 +46,11 @@ class ProfileController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
-        $request->user()->update(['password' => $data['password']]);
+        $user = $request->user();
+        $user->update(['password' => $data['password'], 'must_change_password' => false]);
+
+        // Sesi lain putus (hash lama), sesi ini tetap hidup.
+        $request->session()->put('password_hash_' . Auth::getDefaultDriver(), $user->getAuthPassword());
 
         return redirect()->route('profile.edit')->with('success', 'Password berhasil diganti.');
     }

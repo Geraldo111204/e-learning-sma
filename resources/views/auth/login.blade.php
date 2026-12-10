@@ -37,9 +37,12 @@
                         <label for="password" class="label">Password</label>
                         <input id="password" name="password" type="password" required class="input">
                     </div>
-                    <label class="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="remember" class="accent-brand"> Ingat saya
-                    </label>
+                    <div class="flex items-center justify-between gap-3">
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="checkbox" name="remember" class="accent-brand"> Ingat saya
+                        </label>
+                        <a href="{{ route('password.request') }}" class="text-sm font-semibold text-brand hover:underline">Lupa password?</a>
+                    </div>
                     <button type="submit" class="btn btn-primary w-full">Masuk</button>
                 </form>
             </div>

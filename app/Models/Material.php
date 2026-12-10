@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Storage;
 
 class Material extends Model
 {
+    /** Berkas materi disimpan di disk privat; unduhan hanya lewat controller setelah cek akses. */
+    public const DISK = 'local';
+
     protected $fillable = [
         'teaching_assignment_id', 'title', 'description', 'meeting_number',
         'material_type', 'file_path', 'file_name', 'file_size', 'video_url',
@@ -51,6 +54,6 @@ class Material extends Model
 
     public function getFileExistsAttribute(): bool
     {
-        return $this->file_path && Storage::disk('public')->exists($this->file_path);
+        return (bool) ($this->file_path && Storage::disk(self::DISK)->exists($this->file_path));
     }
 }

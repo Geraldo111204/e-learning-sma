@@ -1,0 +1,62 @@
+@extends('layouts.app')
+
+@section('title', 'Nilai Saya')
+@section('subtitle', 'Nilai akhir dihitung dari komponen yang sudah dinilai.')
+
+@section('content')
+    @php $fmt = fn ($value) => $value === null ? '-' : number_format((float) $value, 2); @endphp
+
+    @include('assessment.partials.period')
+
+    <div class="space-y-4">
+        @forelse ($subjects as $subject)
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title">{{ $subject['label'] }}</h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @unless ($subject['row']['complete'])
+                            <span class="badge badge-warning">Belum lengkap</span>
+                        @endunless
+                        <span class="badge badge-primary text-sm">Nilai akhir {{ $fmt($subject['row']['final']) }}</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    @foreach (\App\Support\GradeCalculator::LABELS as $key => $name)
+                        <div class="rounded-xl bg-canvas p-4">
+                            <div class="stat-label">{{ $name }} &middot; {{ $subject['weights'][$key] }}%</div>
+                            <div class="mt-1 text-xl font-bold">{{ $fmt($subject['row']['scores'][$key]) }}</div>
+                        </div>
+                    @endforeach
+                </div>
+                @unless ($subject['row']['complete'])
+                    <p class="hint">Nilai akhir sementara: masih ada komponen berbobot yang belum bernilai.</p>
+                @endunless
+                @if ($subject['row']['tasks']->isNotEmpty() || $subject['row']['quizzes']->isNotEmpty())
+                    <details class="mt-4 text-sm">
+                        <summary class="cursor-pointer font-semibold text-brand">Rincian tugas dan quiz</summary>
+                        <table class="table mt-2">
+                            <tbody>
+                                @foreach (['Tugas' => $subject['row']['tasks'], 'Quiz' => $subject['row']['quizzes']] as $kind => $items)
+                                    @foreach ($items as $item)
+                                        <tr>
+                                            <td class="text-muted">{{ $kind }}</td>
+                                            <td>
+                                                {{ $item->title }}
+                                                @if ($item->missing ?? false)
+                                                    <span class="badge badge-danger ml-1">Tidak dikerjakan</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-right font-semibold">{{ $fmt($item->score) }}</td>
+                                        </tr>
+                                    @endforeach
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </details>
+                @endif
+            </div>
+        @empty
+            <div class="card"><p class="empty">Belum ada nilai. Kamu belum terdaftar di kelas mana pun.</p></div>
+        @endforelse
+    </div>
+@endsection

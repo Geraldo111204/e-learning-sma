@@ -51,6 +51,10 @@ class IntegrationSmokeTest extends TestCase
         ] as $name) {
             $this->actingAs($admin)->get(route($name))->assertOk();
         }
+
+        foreach (['guru', 'siswa'] as $role) {
+            $this->actingAs($admin)->get(route('admin.users.import', $role))->assertOk();
+        }
     }
 
     public function test_halaman_guru_terbuka(): void

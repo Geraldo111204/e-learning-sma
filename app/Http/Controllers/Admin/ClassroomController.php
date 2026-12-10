@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
+use App\Models\StudentWarning;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -70,6 +71,11 @@ class ClassroomController extends Controller
     {
         if ($classroom->members()->exists() || $classroom->teachingAssignments()->exists()) {
             return back()->with('error', 'Kelas masih punya siswa atau penugasan guru, jadi tidak bisa dihapus.');
+        }
+
+        // Peringatan siswa menyimpan kelas sebagai riwayat dan tidak boleh kehilangan induknya.
+        if (StudentWarning::where('class_id', $classroom->id)->exists()) {
+            return back()->with('error', 'Kelas ini tercatat di riwayat peringatan siswa, jadi tidak bisa dihapus.');
         }
 
         $classroom->delete();

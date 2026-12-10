@@ -31,9 +31,21 @@
             </div>
         </x-ui.card>
 
+        @if ($year->active_semester === 1 && isset($summary))
+            <div class="mb-4">
+                @include('admin.partials.completeness')
+            </div>
+        @endif
+
         @if ($year->active_semester === 1)
             <x-ui.card>
                 <h2 class="mb-2 text-lg font-bold">Tutup Semester Ganjil</h2>
+
+                @if (isset($summary) && ! $summary['ok'])
+                    <p class="mb-3 rounded-[12px] bg-[#fff1d6] px-3 py-2.5 text-[13px] font-bold text-[#8a5a00]">
+                        Nilai belum lengkap di {{ $summary['incomplete'] }} penugasan (lihat panel di atas). Ini hanya peringatan, semester tetap bisa ditutup.
+                    </p>
+                @endif
 
                 @if (($stats['ungraded'] ?? 0) > 0)
                     <p class="mb-3 rounded-[12px] bg-[#fff1d6] px-3 py-2.5 text-[13px] font-bold text-[#8a5a00]">
@@ -62,7 +74,7 @@
         @else
             <x-ui.card>
                 <h2 class="mb-2 text-lg font-bold">Semester Genap sedang berjalan</h2>
-                <p class="mb-4 text-sm text-muted">Setelah UAS selesai, akhiri tahun ajaran: siswa naik tingkat, kelas XII lulus, dan tahun ajaran baru dibuka.</p>
+                <p class="mb-4 text-sm text-muted">Setelah UAS selesai dan semua nilai lengkap, akhiri tahun ajaran: siswa naik tingkat, kelas XII lulus, dan tahun ajaran baru dibuka.</p>
                 <a href="{{ route('admin.promotion.show') }}" class="btn btn-primary">Buka Kenaikan Kelas</a>
             </x-ui.card>
         @endif

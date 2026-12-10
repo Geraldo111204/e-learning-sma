@@ -30,6 +30,16 @@
                 @enderror
             </div>
 
+            <div>
+                <label for="kkm" class="label">KKM (0 sampai 100)</label>
+                <input id="kkm" name="kkm" type="number" min="0" max="100" value="{{ old('kkm', $subject->kkm ?? \App\Support\GradeCalculator::DEFAULT_KKM) }}" required
+                       class="input !w-32">
+                <p class="hint">Nilai akhir di bawah KKM ditandai di rekap guru dan nilai siswa. Predikat A sampai D dihitung dari KKM ini.</p>
+                @error('kkm')
+                    <p class="error">{{ $message }}</p>
+                @enderror
+            </div>
+
             <div class="flex gap-2.5 pt-2">
                 <button type="submit"
                         class="btn btn-primary flex-1">Simpan</button>

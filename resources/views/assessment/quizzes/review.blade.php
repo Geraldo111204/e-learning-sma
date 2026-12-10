@@ -1,9 +1,11 @@
 @extends('layouts.app')
 
 @section('title', 'Periksa Essay')
-@section('subtitle', $attempt->student->name.' · '.$quiz->title)
+@section('subtitle', $attempt->student->name.' | '.$quiz->title)
 
 @section('content')
+    @php $answered = $answers->filter(fn ($answer) => $answer->essay_text !== null); @endphp
+
     <div class="max-w-3xl">
         <a href="{{ route('teacher.quizzes.results', $quiz) }}" class="btn btn-ghost btn-sm mb-4">&larr; Hasil quiz</a>
 
@@ -15,7 +17,7 @@
                 @php $answer = $answers->get($question->id); @endphp
                 <div class="card">
                     <p class="text-sm font-semibold whitespace-pre-line">{{ $question->question_text }}</p>
-                    @if ($answer)
+                    @if ($answer && $answer->essay_text !== null)
                         <div class="mt-3 whitespace-pre-line rounded-xl bg-canvas p-4 text-sm">{{ $answer->essay_text }}</div>
                         <label class="label mt-4">Nilai (0-100)</label>
                         <input type="number" name="scores[{{ $answer->id }}]" min="0" max="100" step="0.01" required
@@ -26,7 +28,11 @@
                 </div>
             @endforeach
 
-            <button type="submit" class="btn btn-primary">Simpan Nilai</button>
+            @if ($answered->isNotEmpty())
+                <button type="submit" class="btn btn-primary">Simpan Nilai</button>
+            @else
+                <div class="notice notice-warning">Siswa tidak menjawab satu pun essay, jadi tidak ada yang perlu dinilai.</div>
+            @endif
         </form>
     </div>
 @endsection
