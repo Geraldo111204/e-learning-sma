@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class AttendanceSession extends Model
 {
     public const MODES = [
-        'online' => 'Jarak jauh (dari mana saja)',
-        'offline' => 'Tatap muka (dalam radius sekolah)',
+        'offline' => 'Siswa presensi sendiri, tatap muka (radius sekolah)',
+        'online' => 'Siswa presensi sendiri, jarak jauh (dari mana saja)',
+        'manual' => 'Manual, diisi guru',
     ];
 
     protected $fillable = [

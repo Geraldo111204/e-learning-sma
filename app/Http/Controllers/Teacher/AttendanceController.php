@@ -54,14 +54,13 @@ class AttendanceController extends TeacherController
             'topic' => ['nullable', 'string', 'max:255'],
             'mode' => ['nullable', Rule::in(array_keys(AttendanceSession::MODES))],
         ], [
-            'mode.required' => 'Pilih jenis presensi: jarak jauh atau tatap muka.',
             'teaching_assignment_id.in' => 'Mapel dan kelas tidak valid atau periodenya sudah arsip.',
             'meeting_number.unique' => 'Pertemuan ini sudah punya sesi presensi.',
             'meeting_number.between' => 'Nomor pertemuan harus 1 sampai 60.',
             'meeting_date.required' => 'Tanggal pertemuan wajib diisi.',
         ]);
 
-        $session = AttendanceSession::create(array_merge($data, ['mode' => $data['mode'] ?? 'online']));
+        $session = AttendanceSession::create(array_merge($data, ['mode' => $data['mode'] ?? 'manual']));
 
         return redirect()->route('teacher.attendance.show', $session)
             ->with('success', 'Sesi presensi dibuat. Buka presensi untuk siswa, atau isi kehadiran sendiri.');
@@ -74,6 +73,10 @@ class AttendanceController extends TeacherController
             return $redirect;
         }
 
+        if ($session->mode === 'manual') {
+            return back()->with('error', 'Sesi ini bertipe manual. Buat sesi baru dengan jenis presensi mandiri.');
+        }
+
         if (! $session->meeting_date->isToday()) {
             return back()->with('error', 'Presensi siswa hanya bisa dibuka untuk pertemuan hari ini. Ubah tanggal pertemuan ke hari ini dulu.');
         }
@@ -81,6 +84,52 @@ class AttendanceController extends TeacherController
         $session->update(['opened_at' => $session->opened_at ?? now()]);
 
         return back()->with('success', 'Presensi dibuka. Siswa bisa presensi dari menu Presensi.');
+    }
+
+    /** Data langsung untuk tampilan radar guru (dipanggil berkala oleh halaman). */
+    public function live(Request $request, AttendanceSession $session)
+    {
+        $this->authorizeSession($request, $session);
+
+        $records = $session->records()->get()->keyBy('student_id');
+        $members = AttendanceStats::members((int) $session->teachingAssignment->class_id)->where('is_active', true)->values();
+
+        $list = $members->map(function ($m) use ($records) {
+            $r = $records->get($m->id);
+
+            return [
+                'id' => $m->id,
+                'name' => $m->name,
+                'status' => $r?->status,
+                'source' => $r?->source,
+                'time' => $r?->checked_at?->format('H:i'),
+                'distance' => $r?->distance_m,
+            ];
+        });
+
+        return response()->json([
+            'open' => $session->is_open_for_students,
+            'closed' => $session->is_closed,
+            'total' => $list->count(),
+            'present' => $list->where('status', 'H')->count(),
+            'students' => $list,
+        ]);
+    }
+
+    /** Ubah sesi yang belum dibuka menjadi manual. */
+    public function manual(Request $request, AttendanceSession $session): RedirectResponse
+    {
+        if ($redirect = $this->guardEditable($request, $session)) {
+            return $redirect;
+        }
+
+        if ($session->opened_at !== null) {
+            return back()->with('error', 'Presensi sudah dibuka untuk siswa, tidak bisa diubah ke manual.');
+        }
+
+        $session->update(['mode' => 'manual']);
+
+        return back()->with('success', 'Sesi diubah menjadi manual. Isi kehadiran siswa di bawah.');
     }
 
     /** Hentikan akses siswa tanpa menutup sesi. */
@@ -115,6 +164,10 @@ class AttendanceController extends TeacherController
     {
         if ($redirect = $this->guardEditable($request, $session)) {
             return $redirect;
+        }
+
+        if ($session->opened_at !== null) {
+            return back()->with('error', 'Presensi mandiri sedang berjalan, tidak diisi manual. Tutup presensi bila sudah selesai.');
         }
 
         $data = $request->validate([
@@ -192,6 +245,10 @@ class AttendanceController extends TeacherController
 
         if ($members->isEmpty()) {
             return back()->with('error', 'Kelas ini belum punya siswa aktif.');
+        }
+
+        if ($session->mode !== 'manual' && $session->opened_at === null) {
+            return back()->with('error', 'Presensi belum pernah dibuka. Buka dulu untuk siswa, atau ubah sesi menjadi manual.');
         }
 
         $recorded = array_map('intval', $session->records()->pluck('student_id')->all());

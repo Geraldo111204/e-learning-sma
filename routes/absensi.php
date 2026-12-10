@@ -12,6 +12,8 @@ Route::middleware(['auth', 'role:guru'])->prefix('teacher/attendance')->name('te
     Route::get('/recap', [TeacherAttendanceController::class, 'recap'])->name('recap');
     Route::get('/sessions/{session}', [TeacherAttendanceController::class, 'show'])->name('show');
     Route::put('/sessions/{session}', [TeacherAttendanceController::class, 'save'])->name('save');
+    Route::get('/sessions/{session}/live', [TeacherAttendanceController::class, 'live'])->name('live');
+    Route::post('/sessions/{session}/manual', [TeacherAttendanceController::class, 'manual'])->name('manual');
     Route::post('/sessions/{session}/open', [TeacherAttendanceController::class, 'open'])->name('open');
     Route::post('/sessions/{session}/unopen', [TeacherAttendanceController::class, 'unopen'])->name('unopen');
     Route::post('/sessions/{session}/close', [TeacherAttendanceController::class, 'close'])->name('close');

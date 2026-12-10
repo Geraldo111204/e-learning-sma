@@ -25,10 +25,10 @@
                         <label class="label">Pertemuan<input type="number" name="meeting_number" min="1" max="60" value="{{ old('meeting_number', $next) }}" class="input mt-1.5" required></label>
                         <label class="label">Tanggal<input type="date" name="meeting_date" value="{{ old('meeting_date', now()->format('Y-m-d')) }}" class="input mt-1.5" required></label>
                     </div>
-                    <label class="label">Jenis presensi
+                    <label class="label">Cara presensi
                         <select name="mode" class="input mt-1.5">
                             @foreach (\App\Models\AttendanceSession::MODES as $key => $name)
-                                <option value="{{ $key }}" @selected(old('mode', 'online') === $key)>{{ $name }}</option>
+                                <option value="{{ $key }}" @selected(old('mode', 'offline') === $key)>{{ $name }}</option>
                             @endforeach
                         </select>
                     </label>
@@ -49,7 +49,7 @@
                             <div class="font-bold">
                                 Pertemuan {{ $s->meeting_number }}
                                 <span class="badge {{ $s->is_closed ? 'badge-success' : 'badge-warning' }} ml-1">{{ $s->is_closed ? 'Ditutup' : 'Terbuka' }}</span>
-                                <span class="badge badge-muted ml-1">{{ $s->mode === 'offline' ? 'Tatap muka' : 'Jarak jauh' }}</span>
+                                <span class="badge badge-muted ml-1">{{ ['offline' => 'Tatap muka', 'online' => 'Jarak jauh', 'manual' => 'Manual'][$s->mode] ?? $s->mode }}</span>
                                 @if ($s->is_open_for_students)<span class="badge badge-primary ml-1">Siswa bisa presensi</span>@endif
                             </div>
                             <div class="text-[13px] text-muted">{{ $s->meeting_date->format('d M Y') }}@if ($s->topic) &middot; {{ $s->topic }}@endif</div>
