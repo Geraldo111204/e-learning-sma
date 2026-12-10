@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Riwayat Koreksi Absensi')
+@section('title', 'Riwayat Koreksi Presensi')
 @section('subtitle', 'Catatan audit semua koreksi. Tidak bisa diubah atau dihapus.')
 
 @section('content')
@@ -9,11 +9,11 @@
         $badges = \App\Support\AttendanceStats::BADGES;
     @endphp
 
-    <a href="{{ route('admin.attendance.index') }}" class="btn btn-ghost btn-sm mb-4">&larr; Daftar absensi</a>
+    <a href="{{ route('admin.attendance.index') }}" class="btn btn-ghost btn-sm mb-4">&larr; Daftar presensi</a>
 
     <div class="card">
         @if ($corrections->isEmpty())
-            <p class="empty">Belum ada koreksi absensi.</p>
+            <p class="empty">Belum ada koreksi presensi.</p>
         @else
             <div class="table-wrap">
                 <table class="table">

@@ -84,7 +84,7 @@ class AttendanceTest extends TestCase
         $session = AttendanceSession::firstOrFail();
 
         $this->actingAs($guru)->get(route('teacher.attendance.show', $session))
-            ->assertOk()->assertSee('Semua hadir')->assertSee('Simpan Absensi');
+            ->assertOk()->assertSee('Semua hadir')->assertSee('Simpan Presensi');
 
         // Belum disimpan: belum boleh ditutup.
         $this->actingAs($guru)->post(route('teacher.attendance.close', $session))->assertSessionHas('error');
@@ -135,7 +135,7 @@ class AttendanceTest extends TestCase
         $this->assertSame(1, AttendanceSession::count());
 
         $this->actingAs($guru)->get(route('teacher.attendance.show', $session))
-            ->assertOk()->assertDontSee('Simpan Absensi');
+            ->assertOk()->assertDontSee('Simpan Presensi');
     }
 
     public function test_guru_lain_tidak_bisa_membuka_sesi(): void
@@ -167,7 +167,7 @@ class AttendanceTest extends TestCase
         ])->assertSessionHasErrors('teaching_assignment_id');
 
         $this->actingAs($guru)->get(route('teacher.attendance.show', $session))
-            ->assertOk()->assertDontSee('Simpan Absensi');
+            ->assertOk()->assertDontSee('Simpan Presensi');
         $this->actingAs($guru)->get(route('teacher.attendance.index'))->assertOk();
     }
 

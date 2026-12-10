@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Absensi Saya')
+@section('title', 'Rekap Presensi')
 @section('subtitle', 'Rekap kehadiran dari pertemuan yang sudah ditutup guru.')
 
 @section('content')
@@ -60,7 +60,7 @@
                 @endif
             </div>
         @empty
-            <div class="card"><p class="empty">Belum ada data absensi. Kamu belum terdaftar di kelas mana pun.</p></div>
+            <div class="card"><p class="empty">Belum ada data presensi. Kamu belum terdaftar di kelas mana pun.</p></div>
         @endforelse
     </div>
 @endsection

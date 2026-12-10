@@ -86,7 +86,7 @@ class ClassStudentController extends Controller
                 ->whereIn('s.teaching_assignment_id', $assignmentIds)->where('r.student_id', $student->id)->exists();
 
         if ($hasHistory) {
-            return back()->with('error', $student->name . ' sudah punya tugas, nilai, atau absensi di kelas ini, jadi tidak bisa dikeluarkan supaya riwayatnya tidak hilang.');
+            return back()->with('error', $student->name . ' sudah punya tugas, nilai, atau presensi di kelas ini, jadi tidak bisa dikeluarkan supaya riwayatnya tidak hilang.');
         }
 
         $classroom->students()->detach($student->id);

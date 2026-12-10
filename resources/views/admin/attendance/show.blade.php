@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Absensi Pertemuan '.$session->meeting_number)
+@section('title', 'Presensi Pertemuan '.$session->meeting_number)
 @section('subtitle', $ta->subject->name.' | '.$ta->classroom->name.' | '.$session->meeting_date->format('d M Y'))
 
 @section('content')
@@ -10,7 +10,7 @@
     @endphp
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <a href="{{ route('admin.attendance.index') }}" class="btn btn-ghost btn-sm">&larr; Daftar absensi</a>
+        <a href="{{ route('admin.attendance.index') }}" class="btn btn-ghost btn-sm">&larr; Daftar presensi</a>
         <div class="flex items-center gap-2">
             <span class="text-sm text-muted">Guru: {{ $ta->teacher->name }}</span>
             <span class="badge {{ $session->is_closed ? 'badge-success' : 'badge-warning' }}">{{ $session->is_closed ? 'Ditutup' : 'Terbuka' }}</span>
@@ -59,7 +59,7 @@
             <form id="koreksi" method="POST" action="{{ route('admin.attendance.correct', $session) }}" class="card space-y-4 self-start lg:col-span-2"
                   data-confirm="Simpan koreksi ini? Koreksi tercatat permanen di riwayat audit.">
                 @csrf
-                <h3 class="card-title">Koreksi absensi</h3>
+                <h3 class="card-title">Koreksi presensi</h3>
                 <p class="hint !mt-0">Persetujuan dilakukan di luar sistem. Catat siapa yang menyetujui dan nomor atau tanggal berita acaranya.</p>
 
                 <div>

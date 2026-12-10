@@ -6,11 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Satu pertemuan absensi untuk satu penugasan mengajar. */
+/** Satu pertemuan presensi untuk satu penugasan mengajar. */
 class AttendanceSession extends Model
 {
+    public const MODES = [
+        'online' => 'Jarak jauh (dari mana saja)',
+        'offline' => 'Tatap muka (dalam radius sekolah)',
+    ];
+
     protected $fillable = [
         'teaching_assignment_id', 'meeting_number', 'meeting_date', 'topic', 'closed_at', 'closed_by',
+        'mode', 'opened_at',
     ];
 
     protected function casts(): array
@@ -19,6 +25,7 @@ class AttendanceSession extends Model
             'meeting_number' => 'integer',
             'meeting_date' => 'date',
             'closed_at' => 'datetime',
+            'opened_at' => 'datetime',
         ];
     }
 
@@ -40,5 +47,11 @@ class AttendanceSession extends Model
     public function getIsClosedAttribute(): bool
     {
         return $this->closed_at !== null;
+    }
+
+    /** Guru sudah membuka presensi untuk siswa. */
+    public function getIsOpenForStudentsAttribute(): bool
+    {
+        return $this->opened_at !== null && $this->closed_at === null;
     }
 }

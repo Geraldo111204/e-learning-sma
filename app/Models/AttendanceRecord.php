@@ -8,7 +8,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AttendanceRecord extends Model
 {
-    protected $fillable = ['attendance_session_id', 'student_id', 'status', 'note', 'recorded_by'];
+    protected $fillable = [
+        'attendance_session_id', 'student_id', 'status', 'note', 'recorded_by',
+        'source', 'checked_at', 'distance_m',
+    ];
+
+    protected function casts(): array
+    {
+        return ['checked_at' => 'datetime'];
+    }
 
     public function session(): BelongsTo
     {

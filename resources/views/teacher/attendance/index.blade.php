@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Absensi')
+@section('title', 'Presensi')
 @section('subtitle', 'Catat kehadiran per pertemuan. Setelah ditutup, hanya admin yang bisa mengoreksi.')
 
 @section('content')
@@ -25,8 +25,15 @@
                         <label class="label">Pertemuan<input type="number" name="meeting_number" min="1" max="60" value="{{ old('meeting_number', $next) }}" class="input mt-1.5" required></label>
                         <label class="label">Tanggal<input type="date" name="meeting_date" value="{{ old('meeting_date', now()->format('Y-m-d')) }}" class="input mt-1.5" required></label>
                     </div>
+                    <label class="label">Jenis presensi
+                        <select name="mode" class="input mt-1.5">
+                            @foreach (\App\Models\AttendanceSession::MODES as $key => $name)
+                                <option value="{{ $key }}" @selected(old('mode', 'online') === $key)>{{ $name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
                     <label class="label">Topik (opsional)<input type="text" name="topic" maxlength="255" value="{{ old('topic') }}" class="input mt-1.5"></label>
-                    <button type="submit" class="btn btn-primary w-full">Buat Sesi dan Isi Absensi</button>
+                    <button type="submit" class="btn btn-primary w-full">Buat Sesi dan Isi Presensi</button>
                 </form>
             @endif
 
@@ -42,14 +49,16 @@
                             <div class="font-bold">
                                 Pertemuan {{ $s->meeting_number }}
                                 <span class="badge {{ $s->is_closed ? 'badge-success' : 'badge-warning' }} ml-1">{{ $s->is_closed ? 'Ditutup' : 'Terbuka' }}</span>
+                                <span class="badge badge-muted ml-1">{{ $s->mode === 'offline' ? 'Tatap muka' : 'Jarak jauh' }}</span>
+                                @if ($s->is_open_for_students)<span class="badge badge-primary ml-1">Siswa bisa presensi</span>@endif
                             </div>
                             <div class="text-[13px] text-muted">{{ $s->meeting_date->format('d M Y') }}@if ($s->topic) &middot; {{ $s->topic }}@endif</div>
                             <div class="text-[13px] text-muted">Hadir {{ $s->h_count }} &middot; Sakit {{ $s->s_count }} &middot; Izin {{ $s->i_count }} &middot; Alpa {{ $s->a_count }}</div>
                         </div>
-                        <a href="{{ route('teacher.attendance.show', $s) }}" class="btn btn-soft btn-sm">{{ ($s->is_closed || ! $running) ? 'Lihat' : 'Isi absensi' }}</a>
+                        <a href="{{ route('teacher.attendance.show', $s) }}" class="btn btn-soft btn-sm">{{ ($s->is_closed || ! $running) ? 'Lihat' : 'Isi presensi' }}</a>
                     </div>
                 @empty
-                    <p class="empty">Belum ada sesi absensi untuk mapel ini.</p>
+                    <p class="empty">Belum ada sesi presensi untuk mapel ini.</p>
                 @endforelse
             </div>
         </div>

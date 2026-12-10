@@ -76,7 +76,7 @@ class TeachingAssignmentController extends Controller
             || (int) $data['subject_id'] !== (int) $teachingAssignment->subject_id;
 
         if ($moved && $this->hasContent($teachingAssignment)) {
-            return back()->withInput()->with('error', 'Penugasan ini sudah punya materi, tugas, quiz, absensi, atau nilai. Kelas dan mapel tidak bisa dipindah, hanya gurunya yang bisa diganti.');
+            return back()->withInput()->with('error', 'Penugasan ini sudah punya materi, tugas, quiz, presensi, atau nilai. Kelas dan mapel tidak bisa dipindah, hanya gurunya yang bisa diganti.');
         }
 
         $teachingAssignment->update($data);
@@ -88,7 +88,7 @@ class TeachingAssignmentController extends Controller
     public function destroy(TeachingAssignment $teachingAssignment): RedirectResponse
     {
         if ($this->hasContent($teachingAssignment)) {
-            return back()->with('error', 'Penugasan ini sudah dipakai data lain (materi, tugas, quiz, absensi, atau nilai), jadi tidak bisa dihapus.');
+            return back()->with('error', 'Penugasan ini sudah dipakai data lain (materi, tugas, quiz, presensi, atau nilai), jadi tidak bisa dihapus.');
         }
 
         try {

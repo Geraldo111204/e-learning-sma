@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Absensi')
+@section('title', 'Presensi')
 @section('subtitle', 'Pantau kehadiran semua kelas. Ambang: minimal '.$minPercent.'%, alpa maksimal '.$maxAlpha.'.')
 
 @section('content')
@@ -80,7 +80,7 @@
     <div class="card mb-5">
         <h3 class="card-title mb-3">Rekap per kelas</h3>
         @if ($byClass->isEmpty())
-            <p class="empty">Belum ada absensi tertutup pada filter ini.</p>
+            <p class="empty">Belum ada presensi tertutup pada filter ini.</p>
         @else
             <div class="table-wrap">
                 <table class="table">
@@ -130,9 +130,9 @@
     </div>
 
     <div class="card">
-        <h3 class="card-title mb-3">Sesi absensi ({{ $sessions->total() }})</h3>
+        <h3 class="card-title mb-3">Sesi presensi ({{ $sessions->total() }})</h3>
         @if ($sessions->isEmpty())
-            <p class="empty">Belum ada sesi absensi pada filter ini.</p>
+            <p class="empty">Belum ada sesi presensi pada filter ini.</p>
         @else
             <div class="table-wrap">
                 <table class="table">

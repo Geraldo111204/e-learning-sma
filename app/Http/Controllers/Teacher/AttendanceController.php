@@ -52,17 +52,47 @@ class AttendanceController extends TeacherController
             ],
             'meeting_date' => ['required', 'date'],
             'topic' => ['nullable', 'string', 'max:255'],
+            'mode' => ['nullable', Rule::in(array_keys(AttendanceSession::MODES))],
         ], [
+            'mode.required' => 'Pilih jenis presensi: jarak jauh atau tatap muka.',
             'teaching_assignment_id.in' => 'Mapel dan kelas tidak valid atau periodenya sudah arsip.',
-            'meeting_number.unique' => 'Pertemuan ini sudah punya sesi absensi.',
+            'meeting_number.unique' => 'Pertemuan ini sudah punya sesi presensi.',
             'meeting_number.between' => 'Nomor pertemuan harus 1 sampai 60.',
             'meeting_date.required' => 'Tanggal pertemuan wajib diisi.',
         ]);
 
-        $session = AttendanceSession::create($data);
+        $session = AttendanceSession::create(array_merge($data, ['mode' => $data['mode'] ?? 'online']));
 
         return redirect()->route('teacher.attendance.show', $session)
-            ->with('success', 'Sesi absensi dibuat. Isi kehadiran siswa lalu tutup absensi.');
+            ->with('success', 'Sesi presensi dibuat. Buka presensi untuk siswa, atau isi kehadiran sendiri.');
+    }
+
+    /** Buka presensi: siswa kelas ini bisa presensi sendiri lewat menu Presensi. */
+    public function open(Request $request, AttendanceSession $session): RedirectResponse
+    {
+        if ($redirect = $this->guardEditable($request, $session)) {
+            return $redirect;
+        }
+
+        if (! $session->meeting_date->isToday()) {
+            return back()->with('error', 'Presensi siswa hanya bisa dibuka untuk pertemuan hari ini. Ubah tanggal pertemuan ke hari ini dulu.');
+        }
+
+        $session->update(['opened_at' => $session->opened_at ?? now()]);
+
+        return back()->with('success', 'Presensi dibuka. Siswa bisa presensi dari menu Presensi.');
+    }
+
+    /** Hentikan akses siswa tanpa menutup sesi. */
+    public function unopen(Request $request, AttendanceSession $session): RedirectResponse
+    {
+        if ($redirect = $this->guardEditable($request, $session)) {
+            return $redirect;
+        }
+
+        $session->update(['opened_at' => null]);
+
+        return back()->with('success', 'Akses presensi siswa dihentikan.');
     }
 
     public function show(Request $request, AttendanceSession $session): View
@@ -92,6 +122,8 @@ class AttendanceController extends TeacherController
             'topic' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'array'],
             'status.*' => ['in:H,S,I,A'],
+            'seen' => ['nullable', 'array'],
+            'seen.*' => ['nullable', 'string', 'max:1'],
             'note' => ['nullable', 'array'],
             'note.*' => ['nullable', 'string', 'max:255'],
         ], [
@@ -107,14 +139,30 @@ class AttendanceController extends TeacherController
         DB::transaction(function () use ($session, $members, $existing, $data, $request, $userId) {
             foreach ($members as $member) {
                 $old = $existing->get($member->id);
+                $status = $data['status'][$member->id] ?? $old?->status ?? 'H';
+                $note = ($data['note'][$member->id] ?? $old?->note) ?: null;
+
+                if ($session->opened_at !== null) {
+                    // Siswa yang presensi sendiri setelah formulir dibuka tidak boleh tertimpa "Alpa".
+                    if ($old && $old->source === 'siswa' && ($data['seen'][$member->id] ?? '') === '') {
+                        $status = $old->status;
+                    }
+
+                    // Belum presensi: jangan dicatat Alpa dulu, supaya siswa masih bisa presensi.
+                    if (! $old && $status === 'A' && ! $note) {
+                        continue;
+                    }
+                }
+
+                if ($old && $old->status === $status && $old->source === 'siswa') {
+                    $old->update(['note' => $note]);
+
+                    continue;
+                }
 
                 AttendanceRecord::updateOrCreate(
                     ['attendance_session_id' => $session->id, 'student_id' => $member->id],
-                    [
-                        'status' => $data['status'][$member->id] ?? $old?->status ?? 'H',
-                        'note' => ($data['note'][$member->id] ?? $old?->note) ?: null,
-                        'recorded_by' => $userId,
-                    ]
+                    ['status' => $status, 'note' => $note, 'recorded_by' => $userId, 'source' => 'guru']
                 );
             }
 
@@ -131,7 +179,7 @@ class AttendanceController extends TeacherController
         });
 
         return redirect()->route('teacher.attendance.show', $session)
-            ->with('success', 'Absensi disimpan. Tutup absensi bila sudah final.');
+            ->with('success', 'Presensi disimpan. Tutup presensi bila sudah final.');
     }
 
     public function close(Request $request, AttendanceSession $session): RedirectResponse
@@ -148,14 +196,27 @@ class AttendanceController extends TeacherController
 
         $recorded = array_map('intval', $session->records()->pluck('student_id')->all());
 
+        // Presensi mandiri: yang tidak presensi sampai ditutup dicatat Alpa.
+        if ($session->opened_at !== null) {
+            foreach ($members as $member) {
+                if (! in_array((int) $member->id, $recorded, true)) {
+                    AttendanceRecord::create([
+                        'attendance_session_id' => $session->id, 'student_id' => $member->id, 'status' => 'A',
+                        'note' => 'Tidak presensi', 'recorded_by' => (int) $request->user()->id, 'source' => 'guru',
+                    ]);
+                    $recorded[] = (int) $member->id;
+                }
+            }
+        }
+
         if ($members->contains(fn ($member) => ! in_array((int) $member->id, $recorded, true))) {
-            return back()->with('error', 'Simpan absensi dulu supaya semua siswa tercatat, baru tutup.');
+            return back()->with('error', 'Simpan presensi dulu supaya semua siswa tercatat, baru tutup.');
         }
 
         $session->update(['closed_at' => now(), 'closed_by' => (int) $request->user()->id]);
 
         return redirect()->route('teacher.attendance.show', $session)
-            ->with('success', 'Absensi ditutup. Perubahan selanjutnya hanya bisa dilakukan admin lewat koreksi.');
+            ->with('success', 'Presensi ditutup. Perubahan selanjutnya hanya bisa dilakukan admin lewat koreksi.');
     }
 
     public function destroy(Request $request, AttendanceSession $session): RedirectResponse
@@ -172,7 +233,7 @@ class AttendanceController extends TeacherController
         });
 
         return redirect()->route('teacher.attendance.index', ['ta' => $taId])
-            ->with('success', 'Sesi absensi dihapus.');
+            ->with('success', 'Sesi presensi dihapus.');
     }
 
     public function recap(Request $request): View
@@ -233,12 +294,12 @@ class AttendanceController extends TeacherController
 
         if ($session->is_closed) {
             return redirect()->route('teacher.attendance.show', $session)
-                ->with('error', 'Absensi sudah ditutup. Perubahan hanya bisa dilakukan admin lewat koreksi.');
+                ->with('error', 'Presensi sudah ditutup. Perubahan hanya bisa dilakukan admin lewat koreksi.');
         }
 
         if (! $this->isCurrent($request, $session)) {
             return redirect()->route('teacher.attendance.show', $session)
-                ->with('error', 'Absensi periode arsip hanya bisa dilihat.');
+                ->with('error', 'Presensi periode arsip hanya bisa dilihat.');
         }
 
         return null;

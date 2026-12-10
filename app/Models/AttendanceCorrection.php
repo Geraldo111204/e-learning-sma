@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Catatan audit koreksi absensi oleh admin. */
+/** Catatan audit koreksi presensi oleh admin. */
 class AttendanceCorrection extends Model
 {
     protected $fillable = [
@@ -21,7 +21,7 @@ class AttendanceCorrection extends Model
 
             AuditLog::record(
                 'attendance.correct',
-                'Koreksi absensi ' . ($c->student?->name ?? ('siswa #' . $c->student_id))
+                'Koreksi presensi ' . ($c->student?->name ?? ('siswa #' . $c->student_id))
                     . ': ' . ($c->old_status ?? 'belum tercatat') . ' menjadi ' . $c->new_status
                     . '. Penyetuju: ' . $c->approved_by_name . ' (' . $c->approval_reference . ').',
                 $c,
