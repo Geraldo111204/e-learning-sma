@@ -3,6 +3,7 @@
 @section('title', 'Dashboard')
 
 @section('content')
+    @include('presensi._student_requests')
     @include('dashboards._hero', ['text' => $classroom
         ? 'Kelas '.$classroom->name.', tahun ajaran '.$classroom->academicYear->name.', semester '.\App\Support\Period::label($classroom->academicYear->active_semester).'.'
         : 'Kamu tidak terdaftar di kelas pada tahun ajaran aktif.'])

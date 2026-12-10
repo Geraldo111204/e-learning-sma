@@ -3,6 +3,7 @@
 @section('title', 'Dashboard')
 
 @section('content')
+    @include('presensi._teacher_requests')
     @include('dashboards._hero', ['text' => $year
         ? 'Tahun ajaran '.$year->name.', semester '.\App\Support\Period::label($year->active_semester).'.'
         : 'Belum ada tahun ajaran aktif.'])

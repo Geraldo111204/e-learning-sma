@@ -50,3 +50,6 @@ require __DIR__.'/absensi.php';
 
 // Keamanan akun (ganti password wajib, lupa password)
 require __DIR__.'/keamanan.php';
+
+// Pengajuan koreksi presensi
+require __DIR__.'/pengajuan.php';

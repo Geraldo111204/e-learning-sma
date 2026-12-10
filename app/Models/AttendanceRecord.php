@@ -28,6 +28,11 @@ class AttendanceRecord extends Model
         return $this->belongsTo(User::class, 'student_id');
     }
 
+    public function request(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(AttendanceRequest::class);
+    }
+
     public function corrections(): HasMany
     {
         return $this->hasMany(AttendanceCorrection::class);

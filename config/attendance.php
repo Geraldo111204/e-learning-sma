@@ -14,6 +14,9 @@ return [
     'school_lng' => (float) env('ATTENDANCE_SCHOOL_LNG', 110.4203),
     'radius_m' => (int) env('ATTENDANCE_RADIUS_M', 100),
 
+    // Siswa boleh mengajukan koreksi Alpa paling lama sekian hari setelah pertemuan.
+    'request_days' => (int) env('ATTENDANCE_REQUEST_DAYS', 7),
+
     // Mode demo: siswa boleh memilih "di sekolah" / "di luar sekolah" tanpa GPS asli.
     // Matikan (false) saat dipakai sungguhan, maka hanya GPS perangkat yang dipakai.
     'simulate_location' => (bool) env('ATTENDANCE_SIMULATE_LOCATION', true),
